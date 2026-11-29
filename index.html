@@ -128,7 +128,7 @@ function route(){let h=location.hash.slice(1);if(!ROUTES[h])h=Object.keys(ROUTES
  if(ABRIR){ABRIR=false;setTimeout(()=>{const d=app.querySelector('details');if(d){d.open=true;d.dispatchEvent(new Event('toggle'));d.scrollIntoView({behavior:'smooth'})}},350)}}
 let ABRIR=false;
 const ACC=[
- ['Reportar un bache, luminaria, fuga, basura o lote baldío','reporte reportar bache luminaria lampara luz alumbrado fuga agua drenaje basura banqueta calle hoyo arbol lote baldio predio maleza hierba monte terreno','reportes',1],
+ ['Reportar un bache, luminaria, fuga, basura, lote baldío o perros sueltos','reporte reportar bache luminaria lampara luz alumbrado fuga agua drenaje basura banqueta calle hoyo arbol lote baldio predio maleza hierba monte terreno perro perros animal gato poste rampa','reportes',1],
  ['Ver y atender reportes (cambiar estado)','reportes estado atender resuelto atencion respuesta','reportes'],
  ['Hacer un oficio para el Ayuntamiento','oficio carta escrito ayuntamiento presidenta solicitud documento','reportes'],
  ['Inscribirme al padrón','inscribir inscripcion registrarme padron alta ine','inscribirme'],
@@ -392,7 +392,7 @@ const ST={
    $('fN').onsubmit=async e=>{e.preventDefault();const {error}=await SB.from('notas').insert({fracc_id:FR.id,casa:c.casa,texto:$('nT').value.trim()});if(error)return err(error);load()};
    $('mGeo').onclick=()=>{if(!navigator.geolocation)return toast('Tu celular no permite ubicación.');toast('Buscando tu ubicación…');navigator.geolocation.getCurrentPosition(async p=>{try{await guarda({lat:p.coords.latitude,lng:p.coords.longitude});toast('Ubicación guardada.');map.setView([p.coords.latitude,p.coords.longitude],18);load()}catch(x){err(x)}},()=>toast('No se pudo. Activa la ubicación del celular.'),{enableHighAccuracy:true,timeout:15000})};
    $('mTap').onclick=()=>{marcar=async ll=>{try{await guarda({lat:ll.lat,lng:ll.lng});toast('Ubicación guardada.');load()}catch(x){err(x)}};$('mHint').textContent='Ahora toca en el mapa el lugar exacto de '+c.casa+'.';$('lmap').scrollIntoView({behavior:'smooth'})};
-   bindFoto('mF',async f=>{try{toast('Subiendo foto…');const b=await comprimir(f,1400),ruta=`${FR.id}/${c.casa.normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase()}-${Date.now()}.jpg`;
+   bindFoto('mF',async f=>{try{const b=await taparFoto(f);toast('Subiendo foto…');const ruta=`${FR.id}/${c.casa.normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase()}-${Date.now()}.jpg`;
     const {error}=await SB.storage.from('casas').upload(ruta,b,{contentType:'image/jpeg'});if(error)throw error;if(c.foto_path)await SB.storage.from('casas').remove([c.foto_path]);await guarda({foto_path:ruta});toast('Foto guardada.');load()}catch(x){err(x)}});
    if(c.foto_path){const {data}=await SB.storage.from('casas').createSignedUrl(c.foto_path,300);if(data&&$('mFoto'))$('mFoto').innerHTML=`<img src="${data.signedUrl}" alt="Fachada de ${esc(c.casa)}">`}
   };
@@ -425,9 +425,10 @@ const ST={
   let est='Recibido',L=[],V=[];
   const draw=()=>{$('rpCh').innerHTML=['Recibido','En atención','Resuelto','Todos'].map(c=>`<button type="button" class="${c===est?'on':''}" data-e="${c}">${c} ${c==='Todos'?'':'('+L.filter(r=>r.estado===c).length+')'}</button>`).join('');
    $('rpL2').innerHTML=dibReportes(L.filter(r=>est==='Todos'||r.estado===est),r=>{const v=V.find(x=>x.id===r.vecino_id);return `${v?`<p class="para">Reportó: ${esc(v.nombre)} · ${esc(v.calle+' '+v.numero)} · ${esc(v.tel)}${r.nombre_publico?'':' (no quiso mostrar su nombre)'}</p>`:''}<div class="vote"><select data-r="${r.id}" style="flex:1 1 150px;width:auto" aria-label="Estado">${['Recibido','En atención','Resuelto'].map(x=>`<option${x===r.estado?' selected':''}>${x}</option>`).join('')}</select><input data-rr="${r.id}" value="${esc(r.respuesta||'')}" maxlength="500" placeholder="Respuesta para los vecinos" style="flex:2 1 200px;width:auto"><button class="btn sm" data-g="${r.id}">Guardar</button><button class="btn sm alt" data-of="${r.id}">Hacer oficio</button><button class="btn sm ghost" data-x="${r.id}">Borrar</button></div>
-   <div class="vote">${fotoBtns('rf'+r.id,r.foto_path?'Cambiar foto':'Agregar foto')}<button class="btn sm alt" data-ub="${r.id}">${r.lat?'Corregir ubicación: estoy aquí':'Poner ubicación: estoy aquí'}</button></div>`});
+   <div class="vote">${fotoBtns('rf'+r.id,r.foto_path?'Agregar otra foto':'Agregar foto')}<button class="btn sm alt" data-ub="${r.id}">${r.lat?'Corregir ubicación: estoy aquí':'Poner ubicación: estoy aquí'}</button></div>`});
    cargarHist($('rpL2'),true);
-   L.filter(r=>est==='Todos'||r.estado===est).forEach(r=>bindFoto('rf'+r.id,async f=>{try{toast('Subiendo foto…');const b=await comprimir(f,1400),ruta=`${FR.id}/${r.id}-${Date.now()}.jpg`;const {error}=await SB.storage.from('reportes').upload(ruta,b,{contentType:'image/jpeg'});if(error)throw error;if(r.foto_path)await SB.storage.from('reportes').remove([r.foto_path]);const u=await SB.from('reportes').update({foto_path:ruta,updated_at:new Date().toISOString()}).eq('id',r.id);if(u.error)throw u.error;toast('Foto agregada.');load()}catch(x){err(x)}}))};
+   L.filter(r=>est==='Todos'||r.estado===est).forEach(r=>bindFoto('rf'+r.id,async f=>{try{const b=await taparFoto(f);toast('Subiendo foto…');const ruta=`${FR.id}/${r.id}-${Date.now()}.jpg`;const up=await SB.storage.from('reportes').upload(ruta,b,{contentType:'image/jpeg'});if(up.error)throw up.error;
+    const u=r.foto_path?await SB.from('reportes_fotos').insert({reporte_id:r.id,path:ruta}):await SB.from('reportes').update({foto_path:ruta,updated_at:new Date().toISOString()}).eq('id',r.id);if(u.error)throw u.error;toast('Foto agregada.');load()}catch(x){if(x)err(x)}}))};
   const load=async()=>{const {data,error}=await SB.from('reportes').select('*').eq('fracc_id',FR.id).order('created_at',{ascending:false});if(error)throw error;L=data;V=await vecinosFR();draw();top()};
   let abierto=false;app.querySelector('details').addEventListener('toggle',e=>{if(e.target.open&&!abierto){abierto=true;bindFormReporte(async(d,foto)=>{if(!d.titulo)throw new Error('Escribe qué pasa.');const {data,error}=await SB.from('reportes').insert({fracc_id:FR.id,cat:d.cat,titulo:d.titulo,texto:d.texto||null,lugar:d.lugar||null,lat:d.lat||null,lng:d.lng||null,nombre_publico:d.mostrar?(staff.nombre||staff.email):null}).select('id').single();if(error)throw error;await subirFotoRep(data.id,foto);est='Recibido';load()})}});
   $('rpCh').onclick=e=>{if(e.target.dataset.e){est=e.target.dataset.e;draw()}};
@@ -521,8 +522,9 @@ const ST={
 };
 
 /* ---------- dibujos compartidos ---------- */
-const AREA={'Accesibilidad':'servicios','Postes y cables (CFE)':'cfe','Predio limpio (muestra)':'catastro','Alumbrado':'servicios','Calles y banquetas':'servicios','Basura y limpieza':'servicios','Parques y áreas verdes':'servicios','Lote baldío / maleza':'catastro','Agua y drenaje':'smapac','Seguridad':'servicios','Otro':'servicios'};
-const PIDE={'Accesibilidad':'Solicitamos que la rampa se rehaga con la longitud y pendiente adecuadas, sin escalón, para que puedan usarla personas en silla de ruedas, adultos mayores y carriolas, conforme a las normas de accesibilidad.',
+const AREA={'Animales sueltos':'animal','Accesibilidad':'servicios','Postes y cables (CFE)':'cfe','Predio limpio (muestra)':'catastro','Alumbrado':'servicios','Calles y banquetas':'servicios','Basura y limpieza':'servicios','Parques y áreas verdes':'servicios','Lote baldío / maleza':'catastro','Agua y drenaje':'smapac','Seguridad':'servicios','Otro':'servicios'};
+const PIDE={'Animales sueltos':'Solicitamos que el área de control y bienestar animal revise el caso y valore el rescate, la esterilización y la adopción responsable de los animales, para proteger tanto a los vecinos como a los propios animales.',
+ 'Accesibilidad':'Solicitamos que la rampa se rehaga con la longitud y pendiente adecuadas, sin escalón, para que puedan usarla personas en silla de ruedas, adultos mayores y carriolas, conforme a las normas de accesibilidad.',
  'Postes y cables (CFE)':'Solicitamos la revisión del poste y, en su caso, su reparación o sustitución, por el riesgo que representa para peatones y viviendas cercanas. Este reporte también se levantó por el 071.','Alumbrado':'Solicitamos su intervención para reparar o reponer lo necesario a la brevedad, por el riesgo que representa para las personas que transitan por el lugar.',
  'Calles y banquetas':'Solicitamos la reparación o reposición correspondiente a la brevedad, para evitar accidentes de peatones, ciclistas y automovilistas.',
  'Lote baldío / maleza':'Solicitamos que, a través de la Dirección de Catastro, se notifique al propietario del predio para que realice la limpieza y el desmonte conforme a la normatividad municipal y, en caso de no atenderlo, se proceda a la limpieza con cargo al propietario.',
@@ -531,12 +533,13 @@ const PIDE={'Accesibilidad':'Solicitamos que la rampa se rehaga con la longitud 
  'Parques y áreas verdes':'Solicitamos el mantenimiento correspondiente.','Predio limpio (muestra)':'Este predio se mantiene limpio y lo presentamos como ejemplo de mantenimiento adecuado.','Seguridad':'Solicitamos su atención a esta situación de riesgo.','Otro':'Solicitamos su amable atención a esta situación.'};
 const CONDC={'Limpio':'v','Poca maleza':'p','Mucha maleza':'r'};
 async function cargarHist(cont,editable){const ids=[...cont.querySelectorAll('[data-h]')].map(d=>+d.dataset.h);if(!ids.length)return;
+ SB.from('reportes_fotos').select('*').in('reporte_id',ids).order('created_at').then(({data:F})=>{cont.querySelectorAll('[data-fx]').forEach(d=>{const L=(F||[]).filter(x=>x.reporte_id==d.dataset.fx);d.innerHTML=L.map(x=>`<a href="${fotoRep(x.path)}" target="_blank" rel="noopener"><img src="${fotoRep(x.path)}" alt="Foto adicional" loading="lazy" style="width:88px;height:66px;object-fit:cover;border-radius:8px"></a>`).join('')})});
  const {data}=await SB.from('revisiones').select('*').in('reporte_id',ids).order('created_at');const R=data||[];
  cont.querySelectorAll('[data-h]').forEach(d=>{const id=+d.dataset.h,L=R.filter(x=>x.reporte_id===id);
   const dias=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
   d.innerHTML=(L.length?`<p class="meta" style="margin:10px 0 4px"><b>Historial de revisiones</b></p>`+L.map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;margin:4px 0">${x.foto_path?`<img src="${fotoRep(x.foto_path)}" alt="Foto revisión" loading="lazy" style="width:64px;height:48px;object-fit:cover;border-radius:6px">`:''}<span class="meta"><span class="tag ${CONDC[x.condicion]}">${x.condicion}</span> ${new Date(x.created_at).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})}${i?` · ${dias(L[i-1].created_at,x.created_at)} días después`:''}${x.nota?' · '+esc(x.nota):''}</span></div>`).join(''):'')+
   (editable?`<details style="margin-top:6px"><summary>Agregar revisión (cómo está hoy)</summary><div style="display:grid;gap:8px"><select data-rc="${id}" aria-label="Condición"><option>Limpio</option><option>Poca maleza</option><option>Mucha maleza</option></select><input data-rn="${id}" maxlength="300" placeholder="Nota (opcional)">${fotoBtns('rv'+id,'Tomar foto de hoy')}<button class="btn sm" data-rg="${id}">Guardar revisión</button></div></details>`:'');
-  if(editable){let f=null;bindFoto('rv'+id,async x=>{f=await comprimir(x,1400);toast('Foto lista. Ahora toca Guardar revisión.')});
+  if(editable){let f=null;bindFoto('rv'+id,async x=>{try{f=await taparFoto(x);toast('Foto lista. Ahora toca Guardar revisión.')}catch(e){if(e)err(e)}});
    d.querySelector(`[data-rg="${id}"]`).onclick=async()=>{try{let ruta=null;if(f){ruta=`${FR.id}/rev-${id}-${Date.now()}.jpg`;const up=await SB.storage.from('reportes').upload(ruta,f,{contentType:'image/jpeg'});if(up.error)throw up.error}
     const {error}=await SB.from('revisiones').insert({reporte_id:id,condicion:d.querySelector(`[data-rc="${id}"]`).value,nota:d.querySelector(`[data-rn="${id}"]`).value.trim()||null,foto_path:ruta,autor:staff.nombre||staff.email});if(error)throw error;toast('Revisión guardada.');cargarHist(cont,true)}catch(x){err(x)}}}
  })}
@@ -566,7 +569,7 @@ Descripción: ${r.texto||r.titulo}
 
 ${PIDE[r.cat]||PIDE.Otro}
 
-${r.foto_path?'Se anexa fotografía del lugar.\n\n':''}Agradeceremos nos informe el número de folio y la fecha estimada de atención.
+${r.foto_path?(FX&&FX.length?'Se anexan fotografías del lugar.\n\n':'Se anexa fotografía del lugar.\n\n'):''}Agradeceremos nos informe el número de folio y la fecha estimada de atención.
 
 Sin otro particular, quedamos atentos.
 
@@ -579,7 +582,7 @@ Comité Vecinal provisional de ${FR.nombre}
 Tel.: ____________________
 
 c.c.p. Archivo del Comité Vecinal de ${FR.nombre}`;
- const foto=r.foto_path?fotoRep(r.foto_path):'';
+ const {data:FX}=await SB.from('reportes_fotos').select('path').eq('reporte_id',r.id).order('created_at');const fotos=[r.foto_path,...(FX||[]).map(x=>x.path)].filter(Boolean).map(fotoRep);const foto=fotos.length;
  const box=document.createElement('div');box.className='modal';box.innerHTML=`<div class="mbox"><h3>Oficio del reporte No. ${r.id}</h3><p class="para">Revisa y corrige lo que diga CONFIRMAR antes de mandarlo. Puedes escribir directo aquí.</p>
  <textarea id="ofT" style="min-height:50vh;font-size:14px;line-height:1.45">${esc(t)}</textarea>
  <div class="vote"><button class="btn sm" id="ofP">Imprimir o guardar PDF</button><button class="btn sm alt" id="ofC">Copiar</button><a class="btn sm alt" id="ofW" href="#">Mandar por WhatsApp</a><button class="btn sm ghost" id="ofX">Cerrar</button></div></div>`;
@@ -588,10 +591,27 @@ c.c.p. Archivo del Comité Vecinal de ${FR.nombre}`;
  q('#ofC').onclick=async()=>{try{await navigator.clipboard.writeText(q('#ofT').value);toast('Oficio copiado.')}catch(x){toast('No se pudo copiar.')}};
  q('#ofW').onclick=e=>{e.preventDefault();location.href='https://wa.me/?text='+encodeURIComponent(q('#ofT').value)};
  q('#ofP').onclick=()=>{const w=window.open('','_blank');if(!w)return toast('Permite ventanas emergentes para imprimir.');
-  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Oficio reporte ${r.id}</title><style>body{font:12pt/1.5 Arial,sans-serif;margin:2.5cm;color:#000}pre{white-space:pre-wrap;font:inherit}img{max-width:100%;max-height:9cm;margin-top:1cm;border:1px solid #999}@media print{body{margin:2cm}}</style></head><body><pre>${esc(q('#ofT').value)}</pre>${foto?`<p><b>Anexo: fotografía del reporte No. ${r.id}</b></p><img src="${foto}" alt="Foto">`:''}<script>setTimeout(()=>print(),600)<\/script></body></html>`);w.document.close()};
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Oficio reporte ${r.id}</title><style>body{font:12pt/1.5 Arial,sans-serif;margin:2.5cm;color:#000}pre{white-space:pre-wrap;font:inherit}img{max-width:100%;max-height:9cm;margin-top:1cm;border:1px solid #999}@media print{body{margin:2cm}}</style></head><body><pre>${esc(q('#ofT').value)}</pre>${foto?`<p><b>Anexo: fotografías del reporte No. ${r.id}</b></p>${fotos.map(u=>`<img src="${u}" alt="Foto">`).join('')}`:''}<script>setTimeout(()=>print(),600)<\/script></body></html>`);w.document.close()};
 }
 const fotoBtns=(id,txt)=>`<div class="fotobtns"><label class="btn sm">${txt||'Tomar foto'}<input type="file" accept="image/*" capture="environment" id="${id}Cam" class="hide"></label><label class="btn sm alt">Elegir de la galería<input type="file" accept="image/*" id="${id}Gal" class="hide"></label></div>`;
 function bindFoto(id,cb){[id+'Cam',id+'Gal'].forEach(k=>{const el=$(k);if(el)el.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)cb(f)}})}
+function taparFoto(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),im=new Image();im.onerror=()=>no(new Error('No se pudo leer la foto.'));im.onload=()=>{
+ const k=Math.min(1,1400/im.width),W=Math.round(im.width*k),H=Math.round(im.height*k);const base=document.createElement('canvas');base.width=W;base.height=H;base.getContext('2d').drawImage(im,0,0,W,H);
+ const box=document.createElement('div');box.className='modal';box.innerHTML=`<div class="mbox"><h3>¿Sale alguna cara o placa?</h3><p class="para">Arrastra el dedo sobre la cara o la placa para taparla. Puedes tapar varias. Si no sale nada, toca "Usar foto".</p>
+ <canvas id="tpC" style="width:100%;touch-action:none;border-radius:10px;background:#111"></canvas>
+ <div class="vote"><button type="button" class="btn sm alt" id="tpU">Deshacer</button><button type="button" class="btn" id="tpOk">Usar foto</button><button type="button" class="btn ghost" id="tpNo">Cancelar</button></div></div>`;
+ document.body.append(box);const q=x=>box.querySelector(x),cv=q('#tpC');cv.width=W;cv.height=H;const g=cv.getContext('2d');let R=[],cur=null;
+ const pix=(c,r)=>{const x=Math.max(0,Math.min(r.x,r.x+r.w)),y=Math.max(0,Math.min(r.y,r.y+r.h)),w=Math.min(W-x,Math.abs(r.w)),h=Math.min(H-y,Math.abs(r.h));if(w<4||h<4)return;
+  const t=document.createElement('canvas'),b=Math.max(6,Math.round(Math.max(w,h)/10));t.width=Math.max(1,Math.round(w/b));t.height=Math.max(1,Math.round(h/b));const tg=t.getContext('2d');tg.drawImage(base,x,y,w,h,0,0,t.width,t.height);c.imageSmoothingEnabled=false;c.drawImage(t,0,0,t.width,t.height,x,y,w,h);c.imageSmoothingEnabled=true};
+ const draw=()=>{g.drawImage(base,0,0);R.forEach(r=>pix(g,r));if(cur){pix(g,cur);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(cur.x,cur.y,cur.w,cur.h)}};draw();
+ const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height]};
+ cv.onpointerdown=e=>{const [x,y]=pos(e);cur={x,y,w:0,h:0};cv.setPointerCapture(e.pointerId)};
+ cv.onpointermove=e=>{if(!cur)return;const [x,y]=pos(e);cur.w=x-cur.x;cur.h=y-cur.y;draw()};
+ cv.onpointerup=cv.onpointercancel=()=>{if(cur&&Math.abs(cur.w)>6&&Math.abs(cur.h)>6)R.push(cur);cur=null;draw()};
+ q('#tpU').onclick=()=>{R.pop();draw()};
+ q('#tpNo').onclick=()=>{box.remove();URL.revokeObjectURL(url);no(null)};
+ q('#tpOk').onclick=()=>{const o=document.createElement('canvas');o.width=W;o.height=H;const c=o.getContext('2d');c.drawImage(base,0,0);R.forEach(r=>pix(c,r));o.toBlob(b=>{box.remove();URL.revokeObjectURL(url);b?ok(b):no(new Error('No se pudo procesar la foto.'))},'image/jpeg',.82)};
+ };im.src=url})}
 function editarINE(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),im=new Image();im.onerror=()=>no(new Error('No se pudo leer la foto.'));im.onload=()=>{
  const box=document.createElement('div');box.className='modal';box.innerHTML=`<div class="mbox"><h3>Acomoda tu INE dentro del recuadro</h3><p class="para">Mueve la foto con el dedo. Gírala con los botones y usa las barras para acercar o enderezar. Solo se guarda lo que queda dentro del recuadro.</p>
  <canvas id="ieC" style="width:100%;touch-action:none;border-radius:10px;background:#111"></canvas>
@@ -631,7 +651,7 @@ function bindFormReporte(enviar){
  const pon=ll=>{geo=[ll.lat,ll.lng];if(mk)mk.setLatLng(ll);else mk=LF.marker(ll).addTo(m);$('rpGM').textContent='Lugar marcado ✓'};
  m.on('click',e=>pon(e.latlng));
  $('rpG').onclick=()=>{if(!navigator.geolocation)return toast('Tu celular no permite ubicación.');$('rpGM').textContent='Buscando…';navigator.geolocation.getCurrentPosition(p=>{const ll=LF.latLng(p.coords.latitude,p.coords.longitude);pon(ll);m.setView(ll,18)},()=>{$('rpGM').textContent='No se pudo. Activa la ubicación o toca el mapa.'},{enableHighAccuracy:true,timeout:15000})};
- bindFoto('rpF',async f=>{try{foto=await comprimir(f,1400);$('rpPrev').innerHTML=`<img src="${URL.createObjectURL(foto)}" alt="Foto del reporte" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px">`}catch(x){err(x)}});
+ bindFoto('rpF',async f=>{try{foto=await taparFoto(f);$('rpPrev').innerHTML=`<img src="${URL.createObjectURL(foto)}" alt="Foto del reporte" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px">`}catch(x){if(x)err(x)}});
  $('fRp').onsubmit=async e=>{e.preventDefault();$('rpB').disabled=true;try{await enviar({cat:$('rpC').value,titulo:$('rpT').value.trim(),texto:$('rpX').value.trim(),lugar:$('rpL').value.trim(),lat:geo?geo[0]:'',lng:geo?geo[1]:'',mostrar:$('rpN').checked},foto);
   e.target.reset();geo=null;foto=null;if(mk){m.removeLayer(mk);mk=null}$('rpGM').textContent='Sin marcar';$('rpPrev').innerHTML='';toast('¡Reporte enviado!')}catch(x){err(x)}finally{$('rpB').disabled=false}};
  setTimeout(()=>m.invalidateSize(),200);
@@ -655,12 +675,12 @@ async function dibEleccion(f,editable){
  if(!L.length)return nota+`<div class="card"><h3>Todavía no hay candidaturas oficiales</h3><p>Los partidos y los aspirantes independientes registran a sus candidatos en la primavera de 2027. En cuanto el IEEC y el INE los aprueben, aparecerán aquí.</p></div>`+fechas;
  return nota+grupos.map(([k,t])=>{const g=L.filter(c=>c.cargo===k);return g.length?`<h3 style="margin:18px 0 8px">${esc(t)}</h3>`+g.map(c=>`<div class="card"><span class="cat">${c.tipo==='Independiente'?'Candidatura independiente':c.tipo==='Coalición'?'Coalición':'Partido'}</span><h3>${esc(c.nombre)}</h3><p class="meta">${c.tipo==='Independiente'?'Sin partido':esc(c.postula||'')}${c.partidos?' · Partidos: '+esc(c.partidos):''}${c.suplente?' · Suplente: '+esc(c.suplente):''}</p><p class="para">Fuente: ${esc(c.fuente)}</p>${editable?`<button class="btn sm ghost" data-cd="${c.id}">Quitar</button>`:''}</div>`).join(''):''}).join('')+fechas;
 }
-const RCATS=['Alumbrado','Agua y drenaje','Basura y limpieza','Calles y banquetas','Accesibilidad','Postes y cables (CFE)','Lote baldío / maleza','Predio limpio (muestra)','Seguridad','Parques y áreas verdes','Otro'];
+const RCATS=['Alumbrado','Agua y drenaje','Basura y limpieza','Calles y banquetas','Accesibilidad','Postes y cables (CFE)','Lote baldío / maleza','Predio limpio (muestra)','Animales sueltos','Seguridad','Parques y áreas verdes','Otro'];
 const fotoRep=p=>SB.storage.from('reportes').getPublicUrl(p).data.publicUrl;
 function dibReportes(L,extra){return L.map(r=>`<div class="card"><div class="top"><span class="cat">${esc(r.cat)}</span><span class="tag ${r.estado==='Resuelto'?'v':r.estado==='En atención'?'p':'g'}">${r.estado}</span></div><h3>${esc(r.titulo)}</h3>${r.texto?`<p>${esc(r.texto)}</p>`:''}
  ${r.foto_path?`<img src="${fotoRep(r.foto_path)}" alt="Foto del reporte" loading="lazy" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0">`:''}
  <p class="meta">${esc(r.lugar||'')}${r.lugar?' · ':''}${new Date(r.created_at).toLocaleString('es-MX',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}${r.updated_at&&r.estado!=='Recibido'?' · Actualizado: '+new Date(r.updated_at).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}${r.lat?` · <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}">Ver en el mapa</a>`:''}</p>
- ${r.nombre_publico?`<p class="meta">Reportó: <b>${esc(r.nombre_publico)}</b></p>`:''}<div class="hist" data-h="${r.id}"></div>${r.respuesta?`<p class="note" style="margin:6px 0 0"><b>Comité:</b> ${esc(r.respuesta)}</p>`:''}${extra?extra(r):''}</div>`).join('')||'<p class="lead">No hay reportes aquí.</p>'}
+ ${r.nombre_publico?`<p class="meta">Reportó: <b>${esc(r.nombre_publico)}</b></p>`:''}<div data-fx="${r.id}" style="display:flex;gap:6px;flex-wrap:wrap"></div><div class="hist" data-h="${r.id}"></div>${r.respuesta?`<p class="note" style="margin:6px 0 0"><b>Comité:</b> ${esc(r.respuesta)}</p>`:''}${extra?extra(r):''}</div>`).join('')||'<p class="lead">No hay reportes aquí.</p>'}
 async function dibTels(f,editable){const {data,error}=await SB.from('telefonos').select('*').eq('fracc_id',f.id).order('orden').order('id');if(error)return `<p class="warn">${esc(error.message)}</p>`;
  return data.map(t=>`<div class="per card" style="margin-bottom:8px"><p><b>${esc(t.nombre)}</b>${t.nota?`<small>${esc(t.nota)}</small>`:''}</p><span class="acts"><a class="btn" href="tel:${esc(t.telefono.replace(/[^\d+]/g,''))}">${esc(t.telefono)}</a>${editable?`<button class="btn sm ghost" data-td="${t.id}">Quitar</button>`:''}</span></div>`).join('')}
 const REGLAS=f=>`<h2>Reglas de Vecinos en Red</h2><p class="lead">Las reglas de ${esc(f.nombre)}. El comité las puede ajustar en asamblea.</p>
