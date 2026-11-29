@@ -128,6 +128,7 @@ async function rpc(n,a){const {data,error}=await SB.rpc(n,a);if(error)throw erro
 
 let FR=null, FRS=[], staff=null, tab='', mapSel=null;
 
+async function pendientes(){try{const {count}=await SB.from('vecinos').select('id',{count:'exact',head:true}).eq('fracc_id',FR.id).eq('estado','Pendiente');const a=document.querySelector('#tabs [data-k="padron"]');if(a)a.innerHTML='Padrón'+(count?` <span class="tag r">🔔 ${count}</span>`:'');return count||0}catch(e){return 0}}
 function setTabs(list){$('tabs').innerHTML=list.map(([k,t])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('');}
 function markTab(){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.k===tab))}
 
@@ -247,7 +248,8 @@ const PUB={
     try{const r=await rpc('inscribir2',{p:{fracc:FR.id,calle:D.calle,numero:D.numero,nombre:D.nombre,tel:D.tel,tipo:D.tipo,nac:D.nac||'',ult4:foto&&!D.nolos?D.u4:'',seccion:D.sec||'',rep_nombre:D.rep||'',rep_tel:D.rep_tel||'',mayor:!!D.may,aviso:!!D.av,em_ok:!!D.eok,sangre:D.sangre||'',alergias:D.ale||'',salud:D.sal||'',c_nombre:D.cn||'',c_parentesco:D.cp||'',c_tel:D.ct||'',lat:D.geo?D.geo[0]:'',lng:D.geo?D.geo[1]:''}});
      let subio=false;if(foto){const up=await SB.storage.from('ine').upload(`${FR.id}/${r.id}.jpg`,foto,{contentType:'image/jpeg'});if(!up.error){await rpc('marcar_ine',{p_id:r.id});subio=true}}
      LS.set('vr_t_'+FR.id,r.token);LS.del(K);WZFOTO=null;TOKEN=r.token;const nom=(D.nombre||'').split(' ')[0];
-     await publico();exito(`¡Listo, ${nom}!`,subio?'Tu inscripción llegó al comité. Te avisarán por WhatsApp cuando quede confirmada.':'Tu inscripción llegó al comité. Te falta la foto de tu INE: cuando la tengas, abre esta misma página y toca "Subir mi INE".');
+     const avisa=FR.ayuda_tel?`https://wa.me/${telMX(FR.ayuda_tel)}?text=${encodeURIComponent('Hola, me acabo de inscribir en Vecinos en Red ('+FR.nombre+'): '+nombrePropio(D.nombre)+', '+D.calle+' '+D.numero+'. Quedo pendiente de validación.')}`:'';
+     await publico();exito(`¡Listo, ${nom}!`,subio?'Tu inscripción llegó al comité. Te avisarán por WhatsApp cuando quede confirmada.':'Tu inscripción llegó al comité. Te falta la foto de tu INE: cuando la tengas, abre esta misma página y toca "Subir mi INE".',avisa);
     }catch(x){err(x);b.disabled=false;b.textContent='✅ Enviar inscripción'}};
   };
   show();
@@ -346,10 +348,11 @@ async function entrarStaff(){
  $('hUser').innerHTML=`${esc(p.nombre||p.email)} · <a href="#" id="salir">Salir</a> · <a href="#" id="cClave">Cambiar contraseña</a>`;
  $('salir').onclick=async e=>{e.preventDefault();await SB.auth.signOut();location.href=BASE};
  $('cClave').onclick=e=>{e.preventDefault();cambiarClave(false)};
- if($('frSel'))$('frSel').onchange=e=>{FR=FRS.find(f=>f.id===e.target.value);mapSel=null;$('hTit').textContent='Comité · '+FR.nombre;route()};
+ if($('frSel'))$('frSel').onchange=e=>{FR=FRS.find(f=>f.id===e.target.value);mapSel=null;$('hTit').textContent='Comité · '+FR.nombre;pendientes();route()};
  const t=[['padron','Padrón'],['mapa','Mapa y casas'],['consultas','Consultas'],['reportes','Reportes'],['avisos','Avisos'],['visitas','Visitas'],['apoyos','Apoyos'],['cumple','Cumpleaños'],['calles','Datos y links'],['eleccion','Elección 2027'],['reglas','Reglas']];
  if(p.rol==='admin')t.push(['admin','Administración']);
- setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=ST[k]);buscador();
+ setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=ST[k]);buscador();pendientes();
+ try{SB.channel('nuevos').on('postgres_changes',{event:'INSERT',schema:'public',table:'vecinos'},ev=>{const v=ev.new||{};if(v.fracc_id&&v.fracc_id!==FR.id)return;toast('🔔 Nueva inscripción: '+(v.nombre||'un vecino')+'. Está en Padrón → Por validar.');pendientes();if(tab==='padron')route()}).subscribe()}catch(e){}
  if(!ROUTES[location.hash.slice(1)])location.hash='#padron';else route();
  (async()=>{try{const {data:PV}=await SB.from('reportes_privado').select('reporte_id,casa,reportes!inner(fracc_id,estado)').eq('reportes.fracc_id',FR.id);const C=(PV||[]).filter(p=>p.casa&&p.reportes.estado!=='Resuelto');if(!C.length)return;const V=await vecinosFR();const n=V.filter(v=>C.some(p=>normCasa(p.casa)===normCasa(v.calle+' '+v.numero))).length;if(n)toast(`Atención: ${n} ${n>1?'vecinos inscritos tienen':'vecino inscrito tiene'} un reporte abierto de su predio. Míralo en Padrón.`)}catch(x){}})();
 }
@@ -395,8 +398,9 @@ const ST={
   <div id="pAl"></div><div class="stats" id="pS"></div><div class="tools"><input id="pB" placeholder="Buscar nombre o número" aria-label="Buscar"><select id="pE" aria-label="Estado"><option value="">Todos</option><option>Pendiente</option><option>Validado</option></select><select id="pSe" aria-label="Sección"><option value="">Todas las secciones</option><option value="92">Sección 0092</option><option value="93">Sección 0093</option><option value="-">Sin sección</option></select></div><div id="pL">Cargando…</div>
   <button class="btn ghost" id="pCp">Copiar lista para Excel</button><p class="para">Copia el padrón (sin INE ni datos de salud) para pegarlo en Excel.</p>`;
   let L=[];const draw=()=>{const q=$('pB').value.toLowerCase(),e=$('pE').value,se=$('pSe').value,c=new Set(L.map(v=>v.calle+' '+v.numero));
-   $('pS').innerHTML=`<div class="stat"><b>${c.size}</b><span>casas</span></div><div class="stat"><b>${L.length}</b><span>vecinos</span></div><div class="stat"><b>${L.filter(v=>v.estado==='Validado').length}</b><span>validados</span></div>`+(()=>{const m={};L.forEach(v=>{const k=v.seccion?'Sección '+String(v.seccion).padStart(4,'0'):'Sin sección';m[k]=(m[k]||0)+1});return `<p class="meta" style="grid-column:1/-1;margin:0">${Object.entries(m).map(([k,n])=>`${esc(k)}: <b>${n}</b>`).join(' · ')}</p>`})();
-   const g={};L.filter(v=>(!e||v.estado===e)&&(!se||(se==='-'?!v.seccion:String(v.seccion)===se))&&(!q||(v.nombre+' '+v.numero).toLowerCase().includes(q))).forEach(v=>(g[v.calle+' '+v.numero]??=[]).push(v));
+   $('pS').innerHTML=`<div class="stat"><b>${c.size}</b><span>casas</span></div><div class="stat"><b>${L.length}</b><span>vecinos</span></div><div class="stat"><b>${L.filter(v=>v.estado==='Validado').length}</b><span>validados</span></div>`+(()=>{const n=L.filter(v=>v.estado==='Pendiente').length;return n?`<button type="button" class="stat" id="pPend" style="grid-column:1/-1;font:inherit;text-align:left;cursor:pointer;background:#fff4d6;border:2px solid #c9a227"><b>🔔 ${n}</b><span>${n>1?'personas esperan':'persona espera'} que la valides. Toca aquí para verlas.</span></button>`:''})()+(()=>{const m={};L.forEach(v=>{const k=v.seccion?'Sección '+String(v.seccion).padStart(4,'0'):'Sin sección';m[k]=(m[k]||0)+1});return `<p class="meta" style="grid-column:1/-1;margin:0">${Object.entries(m).map(([k,n])=>`${esc(k)}: <b>${n}</b>`).join(' · ')}</p>`})();
+   if($('pPend'))$('pPend').onclick=()=>{$('pE').value='Pendiente';draw()};
+   const g={};L.slice().sort((a,b)=>(a.estado==='Pendiente'?0:1)-(b.estado==='Pendiente'?0:1)).filter(v=>(!e||v.estado===e)&&(!se||(se==='-'?!v.seccion:String(v.seccion)===se))&&(!q||(v.nombre+' '+v.numero).toLowerCase().includes(q))).forEach(v=>(g[v.calle+' '+v.numero]??=[]).push(v));
    $('pL').innerHTML=Object.keys(g).map(k=>`<div class="casa"><h3>${esc(k)}${ALR[normCasa(k)]?` <span class="tag r">Reporte ${ALR[normCasa(k)].map(p=>'No. '+p.reporte_id).join(', ')}</span>`:''}<span>${g[k].length} ${g[k].length>1?'personas':'persona'}</span></h3>${g[k].map(filaVecino).join('')}</div>`).join('')||'<p class="lead">Todavía no hay inscripciones. Comparte el link de inscripción desde "Calles y links".</p>'};
   let ALR={};
   const load=async()=>{L=await vecinosFR();const {data:PV}=await SB.from('reportes_privado').select('reporte_id,casa,reportes!inner(fracc_id,estado)').eq('reportes.fracc_id',FR.id);ALR={};(PV||[]).filter(p=>p.casa&&p.reportes.estado!=='Resuelto').forEach(p=>{(ALR[normCasa(p.casa)]??=[]).push(p)});draw();
@@ -596,7 +600,7 @@ const nombrePropio=t=>String(t||'').trim().replace(/\s+/g,' ').toLocaleLowerCase
 function hablar(t){try{const s=window.speechSynthesis;if(!s)return toast('Tu celular no puede leer en voz alta.');s.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/[🔊📣🛠️🗳️🆘📝➕💡🕳️🗑️💧🌿🐕⚡♿❓✅🐾🛡️🏠🏛️]/gu,''));u.lang='es-MX';u.rate=.92;const v=s.getVoices().find(x=>/es[-_](MX|US)/i.test(x.lang))||s.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;s.speak(u)}catch(e){toast('Tu celular no puede leer en voz alta.')}}
 const oye=t=>`<button type="button" class="oye" data-oye="${esc(t)}">🔊 Escuchar</button>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-oye]');if(b)hablar(b.dataset.oye)});
-function exito(tit,sub){const d=document.createElement('div');d.id='exito';d.innerHTML=`<div style="max-width:440px;display:grid;gap:14px;justify-items:center"><div class="ok">✅</div><h2 style="font-size:30px">${esc(tit)}</h2>${sub?`<p class="lead" style="font-size:18px">${esc(sub)}</p>`:''}${oye(tit+'. '+(sub||''))}<button class="btn" style="min-height:56px;font-size:19px;width:100%" id="exOk">Volver al inicio</button></div>`;document.body.append(d);hablar(tit+'. '+(sub||''));d.querySelector('#exOk').onclick=()=>{d.remove();location.hash='#inicio'}}
+function exito(tit,sub,wa){const d=document.createElement('div');d.id='exito';d.innerHTML=`<div style="max-width:440px;display:grid;gap:14px;justify-items:center"><div class="ok">✅</div><h2 style="font-size:30px">${esc(tit)}</h2>${sub?`<p class="lead" style="font-size:18px">${esc(sub)}</p>`:''}${oye(tit+'. '+(sub||''))}${wa?`<a class="btn alt" href="${wa}" style="min-height:56px;font-size:18px;width:100%">💬 Avisar al comité por WhatsApp</a>`:''}<button class="btn" style="min-height:56px;font-size:19px;width:100%" id="exOk">Volver al inicio</button></div>`;document.body.append(d);hablar(tit+'. '+(sub||''));d.querySelector('#exOk').onclick=()=>{d.remove();location.hash='#inicio'}}
 const ORI={c:'🛡️ Comité',v:'🏠 Vecino',a:'🏛️ Autoridad',p:'🗳️ Visita política'};
 const ori=k=>`<span class="ori ${k}">${ORI[k]}</span>`;
 const LS={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
