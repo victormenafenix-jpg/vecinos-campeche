@@ -228,7 +228,7 @@ const PUB={
   };
   const show=()=>{const p=P[D.paso];app.innerHTML=`<div class="wz"><p class="meta" style="margin:0">Paso ${D.paso} de ${N}</p><div class="paso"><i style="width:${D.paso/N*100}%"></i></div><h2>${p.t} ${oye(p.t)}</h2><form id="wF" style="gap:16px">${p.h}<div class="nav2">${D.paso>1?'<button type="button" class="btn ghost" id="w_atras">← Atrás</button>':'<span></span>'}<button class="btn" id="w_sig">${D.paso===N?'✅ Enviar inscripción':'Siguiente →'}</button></div>${p.opt?'<button type="button" class="btn ghost" id="w_salta" style="width:100%">Saltar este paso</button>':''}</form></div>`;
    if(D.paso===4&&foto)$('w_prev').innerHTML=`<img src="${URL.createObjectURL(foto)}" alt="Tu INE">`;
-   app.querySelectorAll('input,select').forEach(el=>{const k=el.id.replace('w_','');const f=()=>{D[k]=el.type==='checkbox'?el.checked:el.value;save()};el.oninput=f;el.onchange=f});
+   app.querySelectorAll('input,select').forEach(el=>{const k=el.id.replace('w_','');const f=()=>{D[k]=el.type==='checkbox'?el.checked:el.value;save()};el.oninput=f;el.onchange=f;if(['nombre','rep','cn','otra'].includes(k))el.addEventListener('blur',()=>{el.value=nombrePropio(el.value);f()})});
    if($('w_calle'))$('w_calle').addEventListener('change',e=>$('w_otraL').classList.toggle('hide',e.target.value!=='__otra'));
    if($('w_map')&&LF){const m=LF.map('w_map').setView(D.geo||(FR.lat?[FR.lat,FR.lng]:CAMPECHE),D.geo?18:(FR.lat?17:14));
     const calle=LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
@@ -588,6 +588,7 @@ const ST={
 };
 
 /* ---------- dibujos compartidos ---------- */
+const nombrePropio=t=>String(t||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('es-MX').split(' ').map((w,i)=>i>0&&['de','del','la','las','los','y','e'].includes(w)?w:w.charAt(0).toLocaleUpperCase('es-MX')+w.slice(1)).join(' ');
 function hablar(t){try{const s=window.speechSynthesis;if(!s)return toast('Tu celular no puede leer en voz alta.');s.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/[🔊📣🛠️🗳️🆘📝➕💡🕳️🗑️💧🌿🐕⚡♿❓✅🐾🛡️🏠🏛️]/gu,''));u.lang='es-MX';u.rate=.92;const v=s.getVoices().find(x=>/es[-_](MX|US)/i.test(x.lang))||s.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;s.speak(u)}catch(e){toast('Tu celular no puede leer en voz alta.')}}
 const oye=t=>`<button type="button" class="oye" data-oye="${esc(t)}">🔊 Escuchar</button>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-oye]');if(b)hablar(b.dataset.oye)});
