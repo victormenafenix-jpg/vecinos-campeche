@@ -119,7 +119,34 @@ const Q=new URLSearchParams(location.search);
 const BASE=location.origin+location.pathname;
 let tT;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tT);tT=setTimeout(()=>e.style.display='none',4200)}
 const NOAUT='No estás autorizado. Esto solo lo puede hacer el comité.';
-const LAB={favor:'A favor',contra:'En contra',abst:'Abstención'},COL={favor:'var(--ink)',contra:'#8c9198',abst:'#c9ccd0'};
+const LAB={favor:'A favor',contra:'En contra',abst:'Me abstengo'},COL={favor:'var(--ink)',contra:'#8c9198',abst:'#c9ccd0'};
+const LABC={normal:LAB,reunion:{favor:'Sí, quiero reunirme',contra:'No me interesa',abst:'Me abstengo'}};
+const lugarSug=n=>n===0?'Nadie quiere reunirse: no se organiza la reunión.':n<=12?'Son pocas personas: se puede hacer en una casa.':n<=50?'Grupo mediano: conviene un parque o área común.':'Grupo grande: conviene un salón, cancha o lugar amplio.';
+const fCorta=d=>new Date(d).toLocaleString('es-MX',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+function encabezadoC(c){return c.clase==='reunion'?`<span class="tag p">🗳️ Reunión con candidato</span>`:`<span class="tag ${c.tipo==='casa'?'p':'v'}">${c.tipo==='casa'?'Voto por casa':'Voto por persona'}</span>`}
+function tituloC(c){return c.clase==='reunion'?`<h3>${esc(c.candidato||'')} ${c.partido?'('+esc(c.partido)+')':'(Independiente)'}${c.cargo?', candidato(a) a '+esc(c.cargo):''}, pide reunirse con los vecinos.</h3>${c.propuesta?`<p>Propone: ${esc(c.propuesta)}</p>`:''}<p><b>${esc(c.pregunta)}</b></p>`:`<h3>${esc(c.pregunta)}</h3>`}
+function dibResultados(c){const quien=c.tipo==='casa'?'casas':'vecinos';
+ if(!c.cerrada)return `<p class="note">Han votado <b>${c.votaron}</b> de ${c.universo} ${quien}. Los resultados se ven al cerrar la votación${c.cierra_en?', el '+fCorta(c.cierra_en):''}. Nadie puede ver qué votó cada quien.</p>`;
+ const L=LABC[c.clase]||LAB,tot=c.favor+c.contra+c.abst,part=c.universo?Math.round(c.votaron*100/c.universo):0;
+ return `<p class="meta">Votaron <b>${c.votaron}</b> de ${c.universo} ${quien} (${part}% de participación)${c.folio?' · Folio '+esc(c.folio):''}</p><div class="res">${Object.keys(L).map(k=>{const pc=tot?Math.round(c[k]*100/tot):0;return `<div><span>${L[k]}</span><i><b style="width:${pc}%;background:${COL[k]}"></b></i><em>${pc}% (${c[k]})</em></div>`}).join('')}</div>${c.clase==='reunion'?`<p class="note"><b>${c.favor}</b> ${c.favor===1?'persona quiere':'personas quieren'} reunirse. ${lugarSug(c.favor)}</p>`:''}`}
+function constancia(c){const L=LABC[c.clase]||LAB,tot=(c.favor||0)+(c.contra||0)+(c.abst||0),pc=k=>tot?Math.round(c[k]*100/tot):0;
+ return `CONSTANCIA DE CONSULTA VECINAL
+Folio: ${c.folio}
+${FR.nombre}, Campeche
+
+Consulta: ${c.clase==='reunion'?`Solicitud de reunión de ${c.candidato||''} (${c.partido||'Independiente'})${c.cargo?', candidato(a) a '+c.cargo:''}. ${c.propuesta?'Propuesta: '+c.propuesta+'. ':''}`:''}${c.pregunta}
+Forma de votar: ${c.tipo==='casa'?'un voto por casa':'un voto por persona mayor de edad, inscrita y validada con su credencial para votar'}
+Abierta: ${fh(c.created_at)}
+Cerrada: ${c.cerrada_en?fh(c.cerrada_en):c.cierra_en?fh(c.cierra_en):'—'}
+
+Podían votar: ${c.universo} ${c.tipo==='casa'?'casas':'vecinos'}
+Votaron: ${c.votaron} (${c.universo?Math.round(c.votaron*100/c.universo):0}% de participación)
+
+${Object.keys(L).map(k=>`${L[k]}: ${c[k]} (${pc(k)}%)`).join('\n')}
+${c.clase==='reunion'?'\n'+lugarSug(c.favor)+'\n':''}
+El voto es secreto: el sistema guarda por separado quién votó y qué se votó, por lo que nadie —ni el comité ni los administradores— puede saber qué votó cada vecino. El comité solo puede comprobar quiénes participaron.
+
+Comité Vecinal de ${FR.nombre}`}
 const CATS=['Cultural','Ventas','Servicios','Comunidad','Comité','Político'];
 const telMX=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10)d='52'+d;return d};
 const fmt$=n=>'$'+(+n||0).toLocaleString('es-MX',{maximumFractionDigits:2});
@@ -205,7 +232,7 @@ function buscador(){const box=$('qBox'),inp=$('qBus'),res=$('qRes');box.classLis
  res.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;res.style.display='none';inp.value='';inp.blur();ABRIR=!!b.dataset.o;if(location.hash==='#'+b.dataset.t)route();else location.hash='#'+b.dataset.t};
  document.addEventListener('click',e=>{if(!box.contains(e.target))res.style.display='none'});
 }
-let ROUTES={},PRE=null,WZFOTO=null;
+let ROUTES={},PRE=null,WZFOTO=null,PREC=null;
 
 function vistaInicio(){
  setTabs([]);$('hTit').textContent='Vecinos en Red';
@@ -300,13 +327,13 @@ const PUB={
   load().catch(err);
  },
  async consultas(){
-  app.innerHTML=`<h2>Consultas y votaciones</h2><p class="note">Por persona: vota cada adulto validado. Por casa: un solo voto por domicilio. Para votar escribe los últimos 4 caracteres de tu clave de elector.</p><div id="cL">Cargando…</div>`;
+  app.innerHTML=`<h2>Votar ${oye('Aquí votas en las consultas de tu fraccionamiento. Tu voto es secreto: nadie puede ver qué votaste.')}</h2><p class="note">Tu voto es <b>secreto</b>: nadie, ni el comité, puede ver qué votaste. Para votar escribe los últimos 4 caracteres de tu clave de elector.</p><div id="cL">Cargando…</div>`;
   const load=async()=>{const L=await rpc('consultas_vecino',{p_token:TOKEN});
-   $('cL').innerHTML=L.map(c=>{const tot=c.favor+c.contra+c.abst;return `<div class="card"><div class="top"><span class="tag ${c.tipo==='casa'?'p':'v'}">${c.tipo==='casa'?'Voto por casa':'Voto por persona'}</span><span class="meta">${c.abierta?'Abierta':'Cerrada'} · ${tot} votos</span></div><h3>${esc(c.pregunta)}</h3>
-   <div class="res">${Object.keys(LAB).map(k=>{const pc=tot?Math.round(c[k]*100/tot):0;return `<div><span>${LAB[k]}</span><i><b style="width:${pc}%;background:${COL[k]}"></b></i><em>${c[k]}</em></div>`}).join('')}</div>
-   ${c.votado?`<p class="tag v">${c.tipo==='casa'?'Tu casa ya votó':'Ya votaste'}</p>`:c.abierta?`<div class="vote"><input data-u="${c.id}" maxlength="4" placeholder="Últimos 4 de tu clave" style="flex:1 1 150px;width:auto" aria-label="Últimos 4 de tu clave de elector">${Object.keys(LAB).map(k=>`<button class="btn sm ${k==='favor'?'':'alt'}" data-c="${c.id}" data-o="${k}">${LAB[k]}</button>`).join('')}</div>`:''}</div>`}).join('')||'<p class="lead">No hay consultas por ahora.</p>'};
+   $('cL').innerHTML=L.map(c=>{const LL=LABC[c.clase]||LAB;return `<div class="card"><div class="top">${encabezadoC(c)}<span class="meta">${c.abierta?'Abierta':'Cerrada'}</span></div>${tituloC(c)}
+   ${dibResultados(c)}
+   ${c.votado?`<p class="tag v">${c.tipo==='casa'?'Tu casa ya votó':'Ya votaste'}</p>`:c.abierta?`<div class="vote"><input data-u="${c.id}" maxlength="4" autocapitalize="characters" placeholder="Últimos 4 de tu clave" style="flex:1 1 150px;width:auto" aria-label="Últimos 4 de tu clave de elector">${Object.keys(LL).map(k=>`<button class="btn sm ${k==='favor'?'':'alt'}" data-c="${c.id}" data-o="${k}">${LL[k]}</button>`).join('')}</div>`:''}</div>`}).join('')||'<p class="lead">No hay consultas por ahora.</p>'};
   $('cL').onclick=async e=>{const o=e.target.dataset.o;if(!o)return;const id=e.target.dataset.c,u=$('cL').querySelector(`[data-u="${id}"]`).value;if(u.length!==4){toast('Escribe los últimos 4 caracteres de tu clave de elector.');return}
-   try{const r=await rpc('votar',{p_token:TOKEN,p_consulta:+id,p_opcion:o,p_ult4:u});if(r!=='ok')return toast(r);toast('¡Tu voto quedó registrado!');load()}catch(x){err(x)}};
+   try{const r=await rpc('votar',{p_token:TOKEN,p_consulta:+id,p_opcion:o,p_ult4:u});if(r!=='ok')return toast(r);load();exito('¡Tu voto quedó registrado!','Es secreto: nadie puede ver qué votaste.')}catch(x){err(x)}};
   load().catch(err);
  },
  async apoyos(){
@@ -340,7 +367,7 @@ const PUB={
   $('rL').innerHTML=await dibRepres(FR);
  },
  visitas(){
-  app.innerHTML=`<h2>Solicitar una visita</h2><p class="note">Para candidatos, diputados y funcionarios de cualquier partido. La misma regla para todos: el comité revisa la solicitud y, si la aprueba, sale como aviso a los vecinos. Solo verás cuántos confirmaron, nunca nombres ni teléfonos.</p>
+  app.innerHTML=`<h2>Solicitar una visita</h2><p class="note">Para candidatos, diputados y funcionarios de cualquier partido. La misma regla para todos los partidos e independientes:</p><ol class="para"><li>Pide la reunión aquí con <b>mínimo 3 días</b> de anticipación.</li><li>Los vecinos votan en secreto si quieren reunirse contigo.</li><li>Según cuántos quieran ir, se elige el lugar: una casa, un parque o un lugar más grande.</li><li>El comité te confirma y avisa a los vecinos la hora y el lugar.</li></ol><p class="note">Solo verás cuántas personas quieren reunirse, nunca nombres ni teléfonos.</p>
   <form id="fVi"><div class="row"><label>Nombre<input id="vN" required minlength="3" maxlength="120"></label><label>Cargo o partido<input id="vC" required maxlength="120"></label></div>
   <div class="row"><label>Fecha propuesta<input id="vF" required maxlength="60"></label><label>Lugar<input id="vL" required maxlength="120"></label></div>
   <label>Teléfono de contacto<input id="vT" inputmode="tel" maxlength="60"></label><label>Tema<textarea id="vTm" required maxlength="600"></textarea></label>
@@ -502,14 +529,28 @@ const ST={
   load().catch(err);
  },
  async consultas(){
-  app.innerHTML=`<h2>Consultas y votaciones</h2><p class="note">Por persona: vota cada adulto validado. Por casa: un voto por domicilio (cuotas, obras, portón). Los vecinos votan desde su link personal.</p><div id="cL">Cargando…</div>
-  <details><summary>Nueva consulta</summary><form id="fC"><label>Pregunta<textarea id="cQ" required minlength="5" maxlength="500" placeholder="¿Estás de acuerdo en…?"></textarea></label><label>Tipo de voto<select id="cT"><option value="persona">Por persona (cada adulto)</option><option value="casa">Por casa (un voto por domicilio)</option></select></label><button class="btn">Publicar consulta</button><p class="para">Les aparece a los vecinos validados en su link personal.</p></form></details>`;
-  const load=async()=>{const {data:C,error}=await SB.from('consultas').select('*, votos(opcion)').eq('fracc_id',FR.id).order('created_at',{ascending:false});if(error)throw error;
-   $('cL').innerHTML=C.map(c=>{const n=k=>c.votos.filter(v=>v.opcion===k).length,tot=c.votos.length;return `<div class="card"><div class="top"><span class="tag ${c.tipo==='casa'?'p':'v'}">${c.tipo==='casa'?'Voto por casa':'Voto por persona'}</span><span class="meta">${tot} votos</span></div><h3>${esc(c.pregunta)}</h3>
-   <div class="res">${Object.keys(LAB).map(k=>{const pc=tot?Math.round(n(k)*100/tot):0;return `<div><span>${LAB[k]}</span><i><b style="width:${pc}%;background:${COL[k]}"></b></i><em>${n(k)}</em></div>`}).join('')}</div>
-   <button class="btn sm ${c.abierta?'ghost':'alt'}" data-c="${c.id}" data-ab="${c.abierta}">${c.abierta?'Cerrar votación':'Volver a abrir'}</button></div>`}).join('')||'<p class="lead">Todavía no hay consultas.</p>'};
-  $('cL').onclick=async e=>{const id=e.target.dataset.c;if(!id)return;const {error}=await SB.from('consultas').update({abierta:e.target.dataset.ab!=='true'}).eq('id',id);if(error)return err(error);load()};
-  $('fC').onsubmit=async e=>{e.preventDefault();const {error}=await SB.from('consultas').insert({fracc_id:FR.id,pregunta:$('cQ').value.trim(),tipo:$('cT').value});if(error)return err(error);e.target.reset();toast('Consulta publicada.');load()};
+  app.innerHTML=`<h2>Consultas y votaciones</h2><p class="note">El voto es <b>secreto</b>: la app guarda por separado quién votó y qué se votó. El comité solo ve <b>quiénes participaron</b> y, al cerrar, los totales. Los resultados no se ven mientras la votación está abierta.</p><div id="cL">Cargando…</div>
+  <details id="cNew"><summary>Nueva consulta</summary><form id="fC">
+   <label>Tipo<select id="cK"><option value="normal">Consulta normal (a favor / en contra)</option><option value="reunion">Reunión con un candidato</option></select></label>
+   <div id="cRe" class="hide" style="display:grid;gap:10px"><p class="para" style="margin:0">Mismas reglas para todos los partidos e independientes. No se aprueba ni se rechaza al candidato: se cuenta cuántos vecinos quieren reunirse con él y con eso se decide el lugar.</p><label>Nombre del candidato(a)<input id="cCa" maxlength="120"></label><div class="row"><label>Partido o coalición<input id="cPa" maxlength="80" placeholder="Vacío = Independiente"></label><label>Cargo al que aspira<input id="cCg" maxlength="80" placeholder="Diputación local distrito 01"></label></div><label>Fecha, hora y lugar que propone<input id="cPr" maxlength="200"></label></div>
+   <label>Pregunta<textarea id="cQ" required minlength="5" maxlength="500" placeholder="¿Estás de acuerdo en…?"></textarea></label>
+   <div class="row"><label>Quién vota<select id="cT"><option value="persona">Por persona (cada adulto con credencial)</option><option value="casa">Por casa (un voto por domicilio)</option></select></label><label>Días para votar<input id="cD" type="number" min="1" max="30" value="3"></label></div>
+   <button class="btn">Publicar consulta</button><p class="para">Les aparece a los vecinos validados en su link personal. Se cierra sola al terminar el plazo.</p></form></details>`;
+  let C=[];
+  const load=async()=>{C=await rpc('consultas_staff',{p_fracc:FR.id});
+   $('cL').innerHTML=C.map(c=>`<div class="card"><div class="top">${encabezadoC(c)}<span class="meta">${c.cerrada?'Cerrada':'Abierta'} · ${esc(c.folio||'')}</span></div>${tituloC(c)}${dibResultados(c)}
+   <div class="vote">${c.cerrada?'':`<button class="btn sm ghost" data-c="${c.id}" data-x="cerrar">Cerrar votación ya</button>`}<button class="btn sm alt" data-c="${c.id}" data-x="quien">Quiénes votaron (${c.votaron})</button>${c.cerrada?`<button class="btn sm" data-c="${c.id}" data-x="const">Constancia con folio</button>`:''}</div></div>`).join('')||'<p class="lead">Todavía no hay consultas.</p>'};
+  $('cK').onchange=e=>{const r=e.target.value==='reunion';$('cRe').classList.toggle('hide',!r);if(r&&!$('cQ').value)$('cQ').value='¿Quieres reunirte con este candidato(a)? Solo cuenta cuántos queremos ir, para saber qué lugar se necesita.'};
+  $('cL').onclick=async e=>{const id=+e.target.dataset.c,x=e.target.dataset.x;if(!id||!x)return;const c=C.find(k=>k.id===id);
+   if(x==='cerrar'){if(!await confirmar('¿Cerrar la votación ahora? Ya no se podrá votar y se verán los resultados.'))return;const {error}=await SB.from('consultas').update({abierta:false,cerrada_en:new Date().toISOString()}).eq('id',id);if(error)return err(error);load()}
+   if(x==='quien'){const {data,error}=await SB.from('participaciones').select('vecino_id,creado').eq('consulta_id',id).order('creado');if(error)return err(error);const V=await vecinosFR();
+    docModal('Quiénes votaron · '+(c.folio||''),(data||[]).map((p,i)=>{const v=V.find(z=>z.id===p.vecino_id)||{};return `${i+1}. ${v.nombre||'—'} · ${(v.calle||'')+' '+(v.numero||'')} · ${fh(p.creado)}`}).join('\n')||'Todavía nadie ha votado.','Solo para el comité, para comprobar que la votación es real. Aquí NO aparece qué votó cada quien: la app no lo guarda junto con el nombre. No se comparte con candidatos.')}
+   if(x==='const')docModal('Constancia '+(c.folio||''),constancia(c),'Puedes imprimirla o mandarla. No incluye nombres de vecinos.')};
+  $('fC').onsubmit=async e=>{e.preventDefault();const k=$('cK').value;if(k==='reunion'&&!$('cCa').value.trim())return toast('Escribe el nombre del candidato.');
+   const d=Math.min(30,Math.max(1,+$('cD').value||3));const ins={fracc_id:FR.id,pregunta:$('cQ').value.trim(),tipo:$('cT').value,clase:k,cierra_en:new Date(Date.now()+d*864e5).toISOString()};
+   if(k==='reunion')Object.assign(ins,{candidato:nombrePropio($('cCa').value),partido:$('cPa').value.trim()||null,cargo:$('cCg').value.trim()||null,propuesta:$('cPr').value.trim()||null,visita_id:PREC&&PREC.visita_id||null});
+   const {error}=await SB.from('consultas').insert(ins);if(error)return err(error);PREC=null;e.target.reset();$('cRe').classList.add('hide');toast('Consulta publicada.');load()};
+  if(PREC){$('cNew').open=true;$('cK').value='reunion';$('cK').onchange({target:$('cK')});$('cCa').value=PREC.candidato||'';$('cCg').value=PREC.cargo||'';$('cPr').value=PREC.propuesta||'';$('cT').value='persona'}
   load().catch(err);
  },
  async reportes(){
@@ -554,10 +595,11 @@ const ST={
   load().catch(err);
  },
  async visitas(){
-  app.innerHTML=`<h2>Visitas de candidatos</h2><p class="note">La misma regla para todos los partidos. Al aprobar, sale como aviso "Político" y el candidato solo ve cuántos confirmaron.</p><div id="vL">Cargando…</div>`;
-  const load=async()=>{const {data,error}=await SB.from('visitas').select('*').eq('fracc_id',FR.id).order('created_at',{ascending:false});if(error)throw error;
-   $('vL').innerHTML=data.map(v=>`<div class="card"><div class="top"><span class="tag ${v.estado==='Aprobada'?'v':v.estado==='Rechazada'?'r':'p'}">${v.estado}</span><span class="meta">${esc(v.fecha_txt)} · ${esc(v.lugar)}</span></div><h3>${esc(v.nombre)}</h3><p class="meta">${esc(v.cargo)}${v.contacto?' · '+esc(v.contacto):''}</p><p>${esc(v.tema)}</p>${v.estado==='Por aprobar'?`<div class="vote"><button class="btn sm" data-v="${v.id}" data-ok="1">Aprobar</button><button class="btn sm ghost" data-v="${v.id}" data-ok="0">Rechazar</button></div>`:''}</div>`).join('')||'<p class="lead">No hay solicitudes. El link para que las envíen está en "Calles y links".</p>'};
-  $('vL').onclick=async e=>{const id=e.target.dataset.v;if(!id)return;try{const r=await rpc('aprobar_visita',{p_id:+id,p_aprobar:e.target.dataset.ok==='1'});if(r!=='ok')toast(r);load()}catch(x){err(x)}};
+  app.innerHTML=`<h2>Visitas de candidatos</h2><p class="note">La misma regla para todos: el candidato pide la reunión aquí con <b>mínimo 3 días</b> de anticipación, los vecinos votan si quieren reunirse y, según cuántos quieran ir, se elige el lugar. Al confirmar, la hora y el lugar salen como aviso "Político" para todos.</p><div id="vL">Cargando…</div>`;
+  let VIS=[];const load=async()=>{const {data,error}=await SB.from('visitas').select('*').eq('fracc_id',FR.id).order('created_at',{ascending:false});if(error)throw error;VIS=data;
+   $('vL').innerHTML=data.map(v=>`<div class="card"><div class="top"><span class="tag ${v.estado==='Aprobada'?'v':v.estado==='Rechazada'?'r':'p'}">${v.estado}</span><span class="meta">${esc(v.fecha_txt)} · ${esc(v.lugar)}</span></div><h3>${esc(v.nombre)}</h3><p class="meta">${esc(v.cargo)}${v.contacto?' · '+esc(v.contacto):''}</p><p>${esc(v.tema)}</p>${v.estado==='Por aprobar'?`<div class="vote"><button class="btn sm" data-vt="${v.id}">🗳️ Poner a votación de los vecinos</button><button class="btn sm alt" data-v="${v.id}" data-ok="1">Confirmar y avisar hora y lugar</button><button class="btn sm ghost" data-v="${v.id}" data-ok="0">No se realizará</button></div>`:''}</div>`).join('')||'<p class="lead">No hay solicitudes. El link para que las envíen está en "Calles y links".</p>'};
+  $('vL').onclick=async e=>{const vt=e.target.dataset.vt;if(vt){const v=VIS.find(x=>x.id==vt);PREC={visita_id:v.id,candidato:v.nombre,cargo:v.cargo,propuesta:[v.fecha_txt,v.lugar].filter(Boolean).join(' · ')};location.hash='#consultas';return}
+   const id=e.target.dataset.v;if(!id)return;if(e.target.dataset.ok==='1'&&!await confirmar('Esto publica un aviso para TODOS los vecinos con la hora y el lugar. ¿Ya votaron los vecinos y ya confirmaste con el candidato?'))return;try{const r=await rpc('aprobar_visita',{p_id:+id,p_aprobar:e.target.dataset.ok==='1'});if(r!=='ok')toast(r);load()}catch(x){err(x)}};
   load().catch(err);
  },
  async apoyos(){
