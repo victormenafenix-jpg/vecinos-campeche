@@ -75,6 +75,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;color:var(--sky);
 .pick{height:240px;border-radius:12px;border:1.5px solid var(--line);z-index:0}
 .pri{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;color:#fff;white-space:nowrap}.pri.Urgente{background:#b3261e}.pri.Alta{background:#c26a00}.pri.Media{background:#8a7a00}.pri.Baja{background:#6b7178}
 .card.pU{border-left:6px solid #b3261e}.card.pA{border-left:6px solid #c26a00}
+.zlbl{background:rgba(255,255,255,.85);border:1px solid #2b2f36;font-weight:700;color:#1f2226;box-shadow:none}
 footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 @media(max-width:600px){.row,.row2{grid-template-columns:1fr}.ine{grid-template-columns:96px minmax(0,1fr)}.res div{grid-template-columns:6em minmax(0,1fr) 2.5em}}
 </style>
@@ -190,6 +191,7 @@ const PUB={
    <div class="row"><label>WhatsApp<input id="iTel" required inputmode="tel" maxlength="20" placeholder="981 000 0000"></label><label>Correo <small>(opcional)</small><input id="iMail" type="email" maxlength="120"></label></div>
    <div class="row"><label>Fecha de nacimiento <small>(para felicitarte)</small><input id="iNac" type="date"></label><label>Vive en la casa como<select id="iTipo"><option>Dueño</option><option>Inquilino</option><option>Familiar del dueño</option></select></label></div>
    <div class="ine"><div class="ph" id="iPrev">Foto INE</div><div style="display:grid;gap:6px"><b>Foto de la INE, solo el frente</b>${fotoBtns('iFoto','Tomar foto de la INE')}<small class="hint">Después de tomarla podrás girarla y acomodarla en el recuadro. Se guarda cerrada: solo la ve el comité.</small></div></div>
+   <label>Sección electoral <small>(viene en tu INE, ej. 0092)</small><input id="iSec" inputmode="numeric" maxlength="4" placeholder="0092"></label>
    <label>Últimos 4 caracteres de tu clave de elector<input id="iU4" required maxlength="4" pattern="[A-Za-z0-9]{4}" autocapitalize="characters"><small>Vienen en tu INE. Te los pediremos cada vez que votes, para saber que eres tú.</small></label>
    <fieldset><legend>Representante (opcional)</legend><p class="hint" style="margin:0">Para personas mayores: el familiar que vota y recibe avisos a su nombre.</p>
     <div class="row"><label>Nombre<input id="iRep" maxlength="120"></label><label>WhatsApp<input id="iRepTel" inputmode="tel" maxlength="20"></label></div></fieldset>
@@ -214,7 +216,7 @@ const PUB={
    if(em&&!$('eOk').checked){$('eOk').focus();toast('Para guardar datos de emergencia, marca la casilla de autorización.');return}
    if(!foto){toast('Falta la foto de la INE.');return}
    $('iBtn').disabled=true;m.textContent='Enviando…';
-   try{const id=await rpc('inscribir',{p:{fracc:FR.id,calle:$('iCalle').value,numero:$('iNum').value,nombre:$('iNom').value,tel:$('iTel').value,correo:$('iMail').value,nac:$('iNac').value,tipo:$('iTipo').value,ult4:$('iU4').value,rep_nombre:$('iRep').value,rep_tel:$('iRepTel').value,mayor:$('iMay').checked,aviso:$('iAv').checked,em_ok:$('eOk').checked,sangre:$('eSan').value,alergias:$('eAle').value,salud:$('eSal').value,c_nombre:$('eCN').value,c_parentesco:$('eCP').value,c_tel:$('eCT').value,lat:geo?geo[0]:'',lng:geo?geo[1]:''}});
+   try{const id=await rpc('inscribir',{p:{fracc:FR.id,calle:$('iCalle').value,numero:$('iNum').value,nombre:$('iNom').value,tel:$('iTel').value,correo:$('iMail').value,nac:$('iNac').value,tipo:$('iTipo').value,ult4:$('iU4').value,seccion:$('iSec').value,rep_nombre:$('iRep').value,rep_tel:$('iRepTel').value,mayor:$('iMay').checked,aviso:$('iAv').checked,em_ok:$('eOk').checked,sangre:$('eSan').value,alergias:$('eAle').value,salud:$('eSal').value,c_nombre:$('eCN').value,c_parentesco:$('eCP').value,c_tel:$('eCT').value,lat:geo?geo[0]:'',lng:geo?geo[1]:''}});
     const {error}=await SB.storage.from('ine').upload(`${FR.id}/${id}.jpg`,foto,{contentType:'image/jpeg',upsert:false});
     if(error)throw new Error('Se guardó tu inscripción pero no subió la foto. Avísale al comité.');
     await rpc('marcar_ine',{p_id:id});
@@ -329,7 +331,7 @@ const waLink=(tel,txt)=>`https://wa.me/${telMX(tel)}?text=${encodeURIComponent(t
 function emTxt(e){if(!e)return'';const c=[e.contacto_nombre,e.contacto_parentesco&&'('+e.contacto_parentesco+')'].filter(Boolean).join(' ');const t=e.contacto_tel||e.contacto;const x=[e.sangre&&'Sangre '+e.sangre,e.alergias&&'Alergia: '+e.alergias,e.salud].filter(Boolean).map(esc);if(c||t)x.push('Avisar a '+esc(c||'contacto')+(t?` · <a href="tel:${esc(String(t).replace(/[^\d+]/g,''))}">${esc(t)}</a>`:''));return x.length?`<small style="color:var(--no)">Emergencia: ${x.join(' · ')}</small>`:''}
 function filaVecino(v){
  const tel=v.rep_tel||v.tel,msg=`Hola ${v.nombre.split(' ')[0]}, ya quedaste validado en el padrón de ${FR.nombre}. Este es tu link personal para votar y confirmar asistencia (no lo compartas): ${linkPersonal(v)}`;
- return `<div class="per"><p><b>${esc(v.nombre)}</b><small>${esc(v.tipo||'')} · ${esc(v.tel)}${v.rep_nombre?' · Representante: '+esc(v.rep_nombre)+' '+esc(v.rep_tel||''):''}</small>
+ return `<div class="per"><p><b>${esc(v.nombre)}</b><small>${v.seccion?'Sección '+String(v.seccion).padStart(4,'0')+' · ':''}${esc(v.tipo||'')} · ${esc(v.tel)}${v.rep_nombre?' · Representante: '+esc(v.rep_nombre)+' '+esc(v.rep_tel||''):''}</small>
  <small>${v.ine_path?'INE guardada (cerrada)':v.ine_borrada?'INE borrada a petición':'Sin foto de INE'}${v.validado_en?' · Validado el '+new Date(v.validado_en).toLocaleDateString('es-MX'):''}</small>${emTxt(v.emergencias)}</p>
  <span class="acts">${v.estado==='Validado'?'<span class="tag v">✓ Validado</span>':`<button class="btn sm" data-a="val" data-id="${v.id}">Validar</button>`}
  ${v.ine_path?`<button class="btn sm alt" data-a="ver" data-id="${v.id}">Ver INE</button><button class="btn sm ghost" data-a="borrar" data-id="${v.id}">Borrar INE</button>`:''}
@@ -353,16 +355,16 @@ function confirmar(t){return new Promise(r=>{const d=document.createElement('div
 const ST={
  async padron(){
   app.innerHTML=`<h2>Padrón de ${esc(FR.nombre)}</h2><p class="lead">Solo lo ve el comité. Validar: confirmas con la INE que la persona vive ahí. Borrar INE: solo si el vecino lo pide. Mandar su link: le llega por WhatsApp su link personal para votar.</p>
-  <div id="pAl"></div><div class="stats" id="pS"></div><div class="tools"><input id="pB" placeholder="Buscar nombre o número" aria-label="Buscar"><select id="pE" aria-label="Estado"><option value="">Todos</option><option>Pendiente</option><option>Validado</option></select></div><div id="pL">Cargando…</div>
+  <div id="pAl"></div><div class="stats" id="pS"></div><div class="tools"><input id="pB" placeholder="Buscar nombre o número" aria-label="Buscar"><select id="pE" aria-label="Estado"><option value="">Todos</option><option>Pendiente</option><option>Validado</option></select><select id="pSe" aria-label="Sección"><option value="">Todas las secciones</option><option value="92">Sección 0092</option><option value="93">Sección 0093</option><option value="-">Sin sección</option></select></div><div id="pL">Cargando…</div>
   <button class="btn ghost" id="pCp">Copiar lista para Excel</button><p class="para">Copia el padrón (sin INE ni datos de salud) para pegarlo en Excel.</p>`;
-  let L=[];const draw=()=>{const q=$('pB').value.toLowerCase(),e=$('pE').value,c=new Set(L.map(v=>v.calle+' '+v.numero));
-   $('pS').innerHTML=`<div class="stat"><b>${c.size}</b><span>casas</span></div><div class="stat"><b>${L.length}</b><span>vecinos</span></div><div class="stat"><b>${L.filter(v=>v.estado==='Validado').length}</b><span>validados</span></div>`;
-   const g={};L.filter(v=>(!e||v.estado===e)&&(!q||(v.nombre+' '+v.numero).toLowerCase().includes(q))).forEach(v=>(g[v.calle+' '+v.numero]??=[]).push(v));
+  let L=[];const draw=()=>{const q=$('pB').value.toLowerCase(),e=$('pE').value,se=$('pSe').value,c=new Set(L.map(v=>v.calle+' '+v.numero));
+   $('pS').innerHTML=`<div class="stat"><b>${c.size}</b><span>casas</span></div><div class="stat"><b>${L.length}</b><span>vecinos</span></div><div class="stat"><b>${L.filter(v=>v.estado==='Validado').length}</b><span>validados</span></div>`+(()=>{const m={};L.forEach(v=>{const k=v.seccion?'Sección '+String(v.seccion).padStart(4,'0'):'Sin sección';m[k]=(m[k]||0)+1});return `<p class="meta" style="grid-column:1/-1;margin:0">${Object.entries(m).map(([k,n])=>`${esc(k)}: <b>${n}</b>`).join(' · ')}</p>`})();
+   const g={};L.filter(v=>(!e||v.estado===e)&&(!se||(se==='-'?!v.seccion:String(v.seccion)===se))&&(!q||(v.nombre+' '+v.numero).toLowerCase().includes(q))).forEach(v=>(g[v.calle+' '+v.numero]??=[]).push(v));
    $('pL').innerHTML=Object.keys(g).map(k=>`<div class="casa"><h3>${esc(k)}${ALR[normCasa(k)]?` <span class="tag r">Reporte ${ALR[normCasa(k)].map(p=>'No. '+p.reporte_id).join(', ')}</span>`:''}<span>${g[k].length} ${g[k].length>1?'personas':'persona'}</span></h3>${g[k].map(filaVecino).join('')}</div>`).join('')||'<p class="lead">Todavía no hay inscripciones. Comparte el link de inscripción desde "Calles y links".</p>'};
   let ALR={};
   const load=async()=>{L=await vecinosFR();const {data:PV}=await SB.from('reportes_privado').select('reporte_id,casa,reportes!inner(fracc_id,estado)').eq('reportes.fracc_id',FR.id);ALR={};(PV||[]).filter(p=>p.casa&&p.reportes.estado!=='Resuelto').forEach(p=>{(ALR[normCasa(p.casa)]??=[]).push(p)});draw();
    const hits=L.filter(v=>ALR[normCasa(v.calle+' '+v.numero)]);$('pAl').innerHTML=hits.length?`<div class="warn"><b>Atención:</b> ${hits.map(v=>`${esc(v.nombre)} (${esc(v.calle+' '+v.numero)}) tiene reporte abierto de su predio: ${ALR[normCasa(v.calle+' '+v.numero)].map(p=>'No. '+p.reporte_id).join(', ')}`).join('<br>')}. Puedes contactarlo por WhatsApp con mucho respeto.</div>`:''};
-  $('pB').oninput=draw;$('pE').onchange=draw;
+  $('pB').oninput=draw;$('pE').onchange=draw;$('pSe').onchange=draw;
   $('pL').onclick=e=>{const b=e.target.closest('[data-a]');if(b)accionVecino(b.dataset.a,b.dataset.id,L,load)};
   $('pCp').onclick=async()=>{const t=['Calle\tNúmero\tNombre\tWhatsApp\tTipo\tEstado\tRepresentante',...L.map(v=>[v.calle,v.numero,v.nombre,v.tel,v.tipo,v.estado,v.rep_nombre||''].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);toast('Lista copiada.')}catch(x){toast('No se pudo copiar en este navegador.')}};
   load().catch(err);
@@ -370,12 +372,20 @@ const ST={
  async mapa(){
   app.innerHTML=`<h2>Mapa de ${esc(FR.nombre)}</h2><p class="lead">Cada punto es una casa con ubicación guardada: verde validada, naranja pendiente, gris sin inscritos. Toca un punto o una casa de la lista para ver quién vive ahí, su foto, datos de emergencia y notas.</p>
   <div id="lmap" style="height:min(60vh,420px);border-radius:14px;border:1.5px solid var(--line);z-index:0"></div><div class="vote"><button type="button" class="btn sm alt" id="mYo">Ir a donde estoy</button><span class="para" id="mHint">Toca una casa de la lista; si no tiene ubicación, luego tocas el mapa en su lugar.</span></div>
+  ${staff.rol==='admin'?`<details style="margin-top:10px"><summary>Dibujar secciones y límites (administrador)</summary><div style="display:grid;gap:8px"><p class="para" style="margin:0">Toca "Empezar", luego toca el mapa en cada esquina de la zona (en orden, dando la vuelta). Al final pon el nombre y toca "Guardar zona". Puedes guiarte con el mapa de secciones del INE.</p>
+   <div class="row"><label>Nombre<input id="zN" maxlength="80" placeholder="Sección 0092"></label><label>Tipo<select id="zT"><option>Sección electoral</option><option>Fraccionamiento</option><option>Otra</option></select></label></div>
+   <div class="vote"><button class="btn sm alt" id="zIni" type="button">Empezar</button><button class="btn sm ghost" id="zUndo" type="button">Quitar último punto</button><button class="btn sm" id="zOk" type="button">Guardar zona</button><span class="meta" id="zC"></span></div><div id="zL"></div></div></details>`:''}
   <div id="mI"></div>
   <h3 style="margin:18px 0 8px">Casas</h3><div class="tools"><input id="mB" placeholder="Buscar (ej. Granizo 70)" aria-label="Buscar casa"></div>
   <details style="margin:0 0 12px"><summary>Agregar una casa</summary><form id="fCa"><div class="row2"><label>Calle<select id="caC">${(FR.calles||[]).map(c=>`<option>${esc(c.n)}</option>`).join('')}</select></label><label>Número<input id="caN" required maxlength="12"></label></div><button class="btn sm">Agregar</button><p class="para">Para poner la foto y la ubicación de una casa aunque todavía nadie se inscriba.</p></form></details>
   <div id="mL">Cargando…</div>`;
   let V=[],N=[],C=[],marcar=null,capa=LF.layerGroup();
   const map=LF.map('lmap').setView(FR.lat?[FR.lat,FR.lng]:CAMPECHE,FR.lat?17:14);
+  const capaZ=LF.layerGroup().addTo(map);
+  const ZST={'Sección electoral':(i)=>({color:['#2b2f36','#6b7178','#9aa0a6'][i%3],weight:2,fillOpacity:.12,fillColor:['#2b2f36','#6b7178','#9aa0a6'][i%3]}),'Fraccionamiento':()=>({color:'#000',weight:4,dashArray:'10 8',fill:false}),'Otra':()=>({color:'#6b7178',weight:2,dashArray:'4 6',fillOpacity:.05})};
+  const pintaZonas=async()=>{capaZ.clearLayers();const {data}=await SB.from('zonas').select('*').order('tipo');let i=0;(data||[]).forEach(z=>{const st=(ZST[z.tipo]||ZST.Otra)(z.tipo==='Sección electoral'?i++:0);LF.polygon(z.puntos,st).bindTooltip(z.nombre,{permanent:true,direction:'center',className:'zlbl'}).addTo(capaZ)});
+   if(staff.rol==='admin')$('zL').innerHTML=(data||[]).map(z=>`<span class="tag g" style="margin:2px">${esc(z.nombre)} <button class="btn sm ghost" style="min-height:28px;padding:2px 8px" data-zd="${z.id}">Quitar</button></span>`).join('')};
+  pintaZonas();
   LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);capa.addTo(map);
   const casas=()=>{const m={};C.forEach(c=>m[c.casa]={...c});V.forEach(v=>{const k=v.calle+' '+v.numero;m[k]??={casa:k,calle:v.calle,numero:v.numero}});
    return Object.values(m).map(c=>{const ps=V.filter(v=>v.calle+' '+v.numero===c.casa);c.ps=ps;c.st=!ps.length?0:ps.every(v=>v.estado==='Validado')?2:1;return c}).sort((a,b)=>a.calle.localeCompare(b.calle)||(parseInt(a.numero)||0)-(parseInt(b.numero)||0))};
@@ -401,7 +411,12 @@ const ST={
     const {error}=await SB.storage.from('casas').upload(ruta,b,{contentType:'image/jpeg'});if(error)throw error;if(c.foto_path)await SB.storage.from('casas').remove([c.foto_path]);await guarda({foto_path:ruta});toast('Foto guardada.');load()}catch(x){err(x)}});
    if(c.foto_path){const {data}=await SB.storage.from('casas').createSignedUrl(c.foto_path,300);if(data&&$('mFoto'))$('mFoto').innerHTML=`<img src="${data.signedUrl}" alt="Fachada de ${esc(c.casa)}">`}
   };
-  map.on('click',e=>{if(!marcar)return;const f=marcar;marcar=null;$('mHint').textContent='Ubicación guardada.';f(e.latlng)});
+  let zP=null,zLine=null;const zDraw=()=>{if(zLine)map.removeLayer(zLine);zLine=zP&&zP.length?LF.polyline(zP.concat(zP.length>2?[zP[0]]:[]),{color:'#000',weight:3,dashArray:'4 4'}).addTo(map):null;if($('zC'))$('zC').textContent=zP?zP.length+' puntos':''};
+  if($('zIni')){$('zIni').onclick=()=>{zP=[];marcar=null;zDraw();toast('Toca el mapa en cada esquina de la zona.');$('lmap').scrollIntoView({behavior:'smooth'})};
+   $('zUndo').onclick=()=>{if(zP){zP.pop();zDraw()}};
+   $('zOk').onclick=async()=>{if(!zP||zP.length<3)return toast('Marca al menos 3 puntos.');const n=$('zN').value.trim();if(n.length<2)return toast('Ponle nombre a la zona.');const {error}=await SB.from('zonas').insert({nombre:n,tipo:$('zT').value,puntos:zP.map(p=>[+p.lat.toFixed(6),+p.lng.toFixed(6)])});if(error)return err(error);zP=null;zDraw();$('zN').value='';toast('Zona guardada.');pintaZonas()};
+   $('zL').onclick=async e=>{const id=e.target.dataset.zd;if(!id||!await confirmar('¿Quitar esta zona del mapa?'))return;const {error}=await SB.from('zonas').delete().eq('id',id);if(error)return err(error);pintaZonas()}}
+  map.on('click',e=>{if(zP){zP.push(e.latlng);zDraw();return}if(!marcar)return;const f=marcar;marcar=null;$('mHint').textContent='Ubicación guardada.';f(e.latlng)});
   let centrado=!!FR.lat;
   const load=async()=>{V=await vecinosFR();const n=await SB.from('notas').select('*').eq('fracc_id',FR.id).order('created_at');if(n.error)throw n.error;N=n.data;const c=await SB.from('casas').select('*').eq('fracc_id',FR.id);if(c.error)throw c.error;C=c.data;if(!centrado){const k=C.find(x=>x.lat);if(k){map.setView([k.lat,k.lng],17);centrado=true}}draw()};
   $('mB').oninput=draw;
