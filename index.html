@@ -521,8 +521,9 @@ const ST={
 };
 
 /* ---------- dibujos compartidos ---------- */
-const AREA={'Predio limpio (muestra)':'catastro','Alumbrado':'servicios','Calles y banquetas':'servicios','Basura y limpieza':'servicios','Parques y áreas verdes':'servicios','Lote baldío / maleza':'catastro','Agua y drenaje':'smapac','Seguridad':'servicios','Otro':'servicios'};
-const PIDE={'Alumbrado':'Solicitamos su intervención para reparar o reponer lo necesario a la brevedad, por el riesgo que representa para las personas que transitan por el lugar.',
+const AREA={'Accesibilidad':'servicios','Postes y cables (CFE)':'cfe','Predio limpio (muestra)':'catastro','Alumbrado':'servicios','Calles y banquetas':'servicios','Basura y limpieza':'servicios','Parques y áreas verdes':'servicios','Lote baldío / maleza':'catastro','Agua y drenaje':'smapac','Seguridad':'servicios','Otro':'servicios'};
+const PIDE={'Accesibilidad':'Solicitamos que la rampa se rehaga con la longitud y pendiente adecuadas, sin escalón, para que puedan usarla personas en silla de ruedas, adultos mayores y carriolas, conforme a las normas de accesibilidad.',
+ 'Postes y cables (CFE)':'Solicitamos la revisión del poste y, en su caso, su reparación o sustitución, por el riesgo que representa para peatones y viviendas cercanas. Este reporte también se levantó por el 071.','Alumbrado':'Solicitamos su intervención para reparar o reponer lo necesario a la brevedad, por el riesgo que representa para las personas que transitan por el lugar.',
  'Calles y banquetas':'Solicitamos la reparación o reposición correspondiente a la brevedad, para evitar accidentes de peatones, ciclistas y automovilistas.',
  'Lote baldío / maleza':'Solicitamos que, a través de la Dirección de Catastro, se notifique al propietario del predio para que realice la limpieza y el desmonte conforme a la normatividad municipal y, en caso de no atenderlo, se proceda a la limpieza con cargo al propietario.',
  'Agua y drenaje':'Solicitamos la revisión y reparación correspondiente a la brevedad.',
@@ -540,7 +541,7 @@ async function cargarHist(cont,editable){const ids=[...cont.querySelectorAll('[d
     const {error}=await SB.from('revisiones').insert({reporte_id:id,condicion:d.querySelector(`[data-rc="${id}"]`).value,nota:d.querySelector(`[data-rn="${id}"]`).value.trim()||null,foto_path:ruta,autor:staff.nombre||staff.email});if(error)throw error;toast('Revisión guardada.');cargarHist(cont,true)}catch(x){err(x)}}}
  })}
 async function oficio(r,quien){
- const {data:A}=await SB.from('autoridades').select('*');const g=k=>(A||[]).find(a=>a.clave===k)||{};const pres=g('presidencia'),area=g(AREA[r.cat]||'servicios');
+ const {data:A}=await SB.from('autoridades').select('*');const g=k=>(A||[]).find(a=>a.clave===k)||{};const esCFE=AREA[r.cat]==='cfe';const pres=esCFE?g('cfe'):g('presidencia'),area=esCFE?{}:g(AREA[r.cat]||'servicios');
  const nom=a=>a.nombre?(a.nombre+(a.confirmar?' (CONFIRMAR NOMBRE)':'')):'__________________ (CONFIRMAR NOMBRE)';
  const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),fr=new Date(r.created_at).toLocaleString('es-MX',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
  const mapa=r.lat?`\nUbicación en mapa: https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`:'';
@@ -549,13 +550,13 @@ async function oficio(r,quien){
 San Francisco de Campeche, Camp., a ${hoy}.
 
 C. ${nom(pres).toUpperCase()}
-${(pres.cargo||'Presidenta Municipal').toUpperCase()} DEL ${(pres.dependencia||'H. Ayuntamiento de Campeche').toUpperCase()}
+${(pres.cargo||'Presidenta Municipal').toUpperCase()}${esCFE?', ':' DEL '}${(pres.dependencia||'H. Ayuntamiento de Campeche').toUpperCase()}
 P R E S E N T E
 
-AT'N: ${area.cargo||'Área correspondiente'}${area.dependencia&&area.dependencia!==pres.dependencia?', '+area.dependencia:''}
+${esCFE?'':`AT'N: ${area.cargo||'Área correspondiente'}${area.dependencia&&area.dependencia!==pres.dependencia?', '+area.dependencia:''}
 C. ${nom(area)}
 
-Por medio del presente, los vecinos de ${FR.nombre}, a través de su Comité Vecinal provisional, nos permitimos solicitar de la manera más atenta su intervención para atender la siguiente situación:
+`}Por medio del presente, los vecinos de ${FR.nombre}, a través de su Comité Vecinal provisional, nos permitimos solicitar de la manera más atenta su intervención para atender la siguiente situación:
 
 Reporte: No. ${r.id} – ${r.cat}
 Ubicación: ${r.lugar||'—'}${mapa}
@@ -654,7 +655,7 @@ async function dibEleccion(f,editable){
  if(!L.length)return nota+`<div class="card"><h3>Todavía no hay candidaturas oficiales</h3><p>Los partidos y los aspirantes independientes registran a sus candidatos en la primavera de 2027. En cuanto el IEEC y el INE los aprueben, aparecerán aquí.</p></div>`+fechas;
  return nota+grupos.map(([k,t])=>{const g=L.filter(c=>c.cargo===k);return g.length?`<h3 style="margin:18px 0 8px">${esc(t)}</h3>`+g.map(c=>`<div class="card"><span class="cat">${c.tipo==='Independiente'?'Candidatura independiente':c.tipo==='Coalición'?'Coalición':'Partido'}</span><h3>${esc(c.nombre)}</h3><p class="meta">${c.tipo==='Independiente'?'Sin partido':esc(c.postula||'')}${c.partidos?' · Partidos: '+esc(c.partidos):''}${c.suplente?' · Suplente: '+esc(c.suplente):''}</p><p class="para">Fuente: ${esc(c.fuente)}</p>${editable?`<button class="btn sm ghost" data-cd="${c.id}">Quitar</button>`:''}</div>`).join(''):''}).join('')+fechas;
 }
-const RCATS=['Alumbrado','Agua y drenaje','Basura y limpieza','Calles y banquetas','Lote baldío / maleza','Predio limpio (muestra)','Seguridad','Parques y áreas verdes','Otro'];
+const RCATS=['Alumbrado','Agua y drenaje','Basura y limpieza','Calles y banquetas','Accesibilidad','Postes y cables (CFE)','Lote baldío / maleza','Predio limpio (muestra)','Seguridad','Parques y áreas verdes','Otro'];
 const fotoRep=p=>SB.storage.from('reportes').getPublicUrl(p).data.publicUrl;
 function dibReportes(L,extra){return L.map(r=>`<div class="card"><div class="top"><span class="cat">${esc(r.cat)}</span><span class="tag ${r.estado==='Resuelto'?'v':r.estado==='En atención'?'p':'g'}">${r.estado}</span></div><h3>${esc(r.titulo)}</h3>${r.texto?`<p>${esc(r.texto)}</p>`:''}
  ${r.foto_path?`<img src="${fotoRep(r.foto_path)}" alt="Foto del reporte" loading="lazy" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0">`:''}
