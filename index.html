@@ -76,6 +76,21 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;color:var(--sky);
 .pri{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;color:#fff;white-space:nowrap}.pri.Urgente{background:#b3261e}.pri.Alta{background:#c26a00}.pri.Media{background:#8a7a00}.pri.Baja{background:#6b7178}
 .card.pU{border-left:6px solid #b3261e}.card.pA{border-left:6px solid #c26a00}
 .zlbl{background:rgba(255,255,255,.85);border:1px solid #2b2f36;font-weight:700;color:#1f2226;box-shadow:none}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.tile{font:inherit;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:18px 10px;min-height:120px;display:grid;place-items:center;gap:6px;cursor:pointer;text-align:center;text-decoration:none}
+.tile b{font:800 19px/1.15 Archivo,sans-serif}.tile span.e{font-size:42px;line-height:1}.tile.big{grid-column:1/-1;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tile.sel{outline:4px solid var(--ink);outline-offset:-4px}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cats .tile{min-height:92px;padding:10px 4px}.cats .tile b{font-size:14px}.cats .tile span.e{font-size:30px}
+.paso{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 14px}.paso i{display:block;height:100%;background:var(--ink)}
+.wz h2{display:flex;gap:8px;align-items:center;justify-content:space-between}.wz input,.wz select{font-size:19px;min-height:52px}
+.nav2{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:18px}.nav2 .btn{min-height:56px;font-size:18px}
+.oye{font:inherit;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;min-height:40px;padding:4px 12px;cursor:pointer;white-space:nowrap;font-size:14px}
+#ayuda{position:fixed;left:12px;bottom:14px;z-index:25;background:var(--ink);color:var(--bg);border-radius:99px;padding:12px 18px;font-weight:700;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#exito{position:fixed;inset:0;background:var(--bg);z-index:45;display:grid;place-items:center;padding:24px;text-align:center}
+#exito .ok{font-size:84px;line-height:1}
+.ori{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.ori.c{background:#1f2226;color:#fff}.ori.v{background:#fff;color:#1f2226;border:2px solid #9aa0a6}.ori.a{background:#f2f2f0;color:#1f2226;border:3px double #1f2226}.ori.p{background:#fff;color:#1f2226;border:2px dashed #1f2226}
+html.grande body{font-size:19px}html.grande .btn{min-height:52px;font-size:18px}html.grande h2{font-size:28px}html.grande .meta,html.grande .para,html.grande small{font-size:16px}html.grande .tabs a{font-size:18px}
 footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 @media(max-width:600px){.row,.row2{grid-template-columns:1fr}.ine{grid-template-columns:96px minmax(0,1fr)}.res div{grid-template-columns:6em minmax(0,1fr) 2.5em}}
 </style>
@@ -83,7 +98,7 @@ footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 <body>
 <header class="band"><div class="wrap">
   <div><h1 id="hTit">Vecinos en Red</h1><p id="hSub">Padrón, avisos y consultas del fraccionamiento.</p></div>
-  <div id="hUser" class="hint" style="color:#fff"></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="hUser" class="hint" style="color:#fff"></div><button class="oye" id="aMas" type="button" aria-label="Letra más grande">A+ Letra grande</button></div>
 </div></header>
 <div class="bar"><div class="wrap"><div class="busca hide" id="qBox"><input id="qBus" type="search" placeholder="¿Qué quieres hacer? Ej.: reportar un bache" aria-label="Buscar qué hacer" autocomplete="off"><div id="qRes"></div></div><nav class="tabs" id="tabs"></nav></div></div>
 
@@ -134,10 +149,12 @@ const ACC=[
  ['Reportar un bache, luminaria, fuga, basura, lote baldío o perros sueltos','reporte reportar bache luminaria lampara luz alumbrado fuga agua drenaje basura banqueta calle hoyo arbol lote baldio predio maleza hierba monte terreno perro perros animal gato poste rampa','reportes',1],
  ['Ver y atender reportes (cambiar estado)','reportes estado atender resuelto atencion respuesta','reportes'],
  ['Hacer un oficio para el Ayuntamiento','oficio carta escrito ayuntamiento presidenta solicitud documento','reportes'],
- ['Inscribirme al padrón','inscribir inscripcion registrarme padron alta ine','inscribirme'],
+ ['Inscribirme','inscribir inscripcion registrarme registrar padron alta darme apuntarme anotarme quiero como hago entrar','inscribirme'],
+ ['Subir mi INE','ine credencial foto subir falta documento','subirine'],
+ ['Inicio','inicio principal menu volver','inicio'],
  ['Validar vecinos / ver INE / mandar su link','validar padron vecinos ine link whatsapp baja borrar','padron'],
  ['Marcar una casa en el mapa / foto de fachada','mapa casa ubicacion marcar foto fachada notas gps','mapa'],
- ['Votar en una consulta','votar voto consulta encuesta peticion firma','consultas'],
+ ['Votar en una consulta','votar voto votacion consulta encuesta peticion firma opinar','consultas'],
  ['Crear una consulta o votación','crear consulta votacion encuesta peticion pregunta','consultas',1],
  ['Publicar un aviso o evento','aviso evento publicar fiesta reunion asamblea venta fallecimiento rosario','avisos',1],
  ['Ver avisos y confirmar asistencia','avisos eventos asistir confirmar','avisos'],
@@ -160,7 +177,7 @@ function buscador(){const box=$('qBox'),inp=$('qBus'),res=$('qRes');box.classLis
  res.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;res.style.display='none';inp.value='';inp.blur();ABRIR=!!b.dataset.o;if(location.hash==='#'+b.dataset.t)route();else location.hash='#'+b.dataset.t};
  document.addEventListener('click',e=>{if(!box.contains(e.target))res.style.display='none'});
 }
-let ROUTES={},PRE=null;
+let ROUTES={},PRE=null,WZFOTO=null;
 
 function vistaInicio(){
  setTabs([]);$('hTit').textContent='Vecinos en Red';
@@ -172,63 +189,72 @@ function vistaInicio(){
 /* ---------- PÚBLICO / VECINO ---------- */
 let TOKEN=Q.get('t'), YO=null;
 async function publico(){
- $('hTit').textContent=FR.nombre;$('hSub').textContent='Padrón, avisos y consultas de tu fraccionamiento.';
- if(TOKEN){try{YO=await rpc('yo',{p_token:TOKEN})}catch(e){YO=null}if(!YO||YO.fracc!==FR.id){YO=null;TOKEN=null;toast('Tu link personal no es válido para este fraccionamiento.')}}
+ $('hTit').textContent=FR.nombre;$('hSub').textContent='Avisos, reportes y votaciones de tu fraccionamiento.';
+ if(TOKEN)LS.set('vr_t_'+FR.id,TOKEN);else TOKEN=LS.get('vr_t_'+FR.id);
+ if(!$('ayuda')&&FR.ayuda_tel){const a=document.createElement('a');a.id='ayuda';a.href=`https://wa.me/${telMX(FR.ayuda_tel)}?text=${encodeURIComponent('Hola, necesito ayuda con Vecinos en Red ('+FR.nombre+').')}`;a.textContent='💬 Ayuda';document.body.append(a)}
+ if(TOKEN){try{YO=await rpc('yo',{p_token:TOKEN})}catch(e){YO=null}if(!YO||YO.fracc!==FR.id){YO=null;TOKEN=null;LS.del('vr_t_'+FR.id)}}
  if(YO)$('hUser').textContent=`Hola, ${YO.nombre.split(' ')[0]} · ${YO.casa}`;
- const t=YO?[['avisos','Avisos'],['reportes','Reportes'],['consultas','Consultas'],['apoyos','Apoyos'],['emerg','Emergencias'],['repres','Quién te representa'],['eleccion','Elección 2027'],['visitas','Visitas'],['reglas','Reglas']]:[['inscribirme','Inscribirme'],['avisos','Avisos'],['reportes','Reportes'],['emerg','Emergencias'],['repres','Quién te representa'],['eleccion','Elección 2027'],['visitas','Visitas'],['reglas','Reglas']];
- setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=PUB[k]);buscador();route();
+ const t=YO?[['inicio','Inicio'],['avisos','Avisos'],['reportes','Reportar'],['consultas','Votar'],['emerg','Emergencias'],['apoyos','Apoyos'],['repres','Quién te representa'],['eleccion','Elección 2027'],['visitas','Visitas'],['reglas','Reglas']]:[['inicio','Inicio'],['inscribirme','Inscribirme'],['avisos','Avisos'],['reportes','Reportar'],['emerg','Emergencias'],['repres','Quién te representa'],['eleccion','Elección 2027'],['visitas','Visitas'],['reglas','Reglas']];
+ setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=PUB[k]);if(YO)ROUTES.subirine=PUB.subirine;buscador();route();
 }
 const PUB={
+ inicio(){
+  const D=LS.get('vr_ins_'+FR.id),hola=YO?`Hola, ${YO.nombre.split(' ')[0]}`:'Bienvenido a Vecinos en Red';
+  let aviso='';
+  if(!YO&&D&&D.paso>1)aviso=`<div class="warn"><b>Tienes tu inscripción a medias</b> (vas en el paso ${D.paso} de 7). <a class="btn sm" href="#inscribirme" style="margin-top:8px">Continuar donde me quedé</a></div>`;
+  if(YO&&YO.falta&&YO.falta.includes('ine'))aviso=`<div class="warn"><b>Te falta:</b> la foto de tu INE${YO.falta.includes('ult4')?' y los 4 caracteres de tu clave':''}. Sin eso el comité no puede confirmar tu inscripción. <a class="btn sm" href="#subirine" style="margin-top:8px">📷 Subir mi INE ahora</a></div>`;
+  else if(YO&&YO.estado==='Pendiente')aviso=`<div class="note">Tu inscripción ya llegó. El comité la está revisando y te avisará por WhatsApp.</div>`;
+  const T=[!YO&&['inscribirme','📝','Inscribirme',1],['avisos','📣','Avisos'],['reportes','🛠️','Reportar un problema'],['consultas','🗳️','Votar'],['emerg','🆘','Emergencia']].filter(Boolean);
+  app.innerHTML=`<div class="wz"><h2>${esc(hola)} ${oye(hola+'. ¿Qué quieres hacer? Toca un botón.')}</h2></div><p class="lead">¿Qué quieres hacer? Toca un botón.</p>${aviso}
+  <div class="tiles">${T.map(([k,e,n,b])=>`<a class="tile${b?' big':''}" href="#${k}" ${!YO&&k==='consultas'?'data-necesita="1"':''}><span class="e">${e}</span><b>${n}</b></a>`).join('')}</div>
+  <details><summary>➕ Más cosas</summary><div class="tiles">${[['repres','🏛️','Quién me representa'],['eleccion','🗓️','Elección 2027'],['visitas','🤝','Pedir una visita'],['reglas','📘','Reglas'],YO&&['apoyos','💰','Apoyos y donaciones']].filter(Boolean).map(([k,e,n])=>`<a class="tile" href="#${k}"><span class="e">${e}</span><b>${n}</b></a>`).join('')}</div></details>
+  <p class="para">¿No te gusta escribir en el celular? Toca el micrófono 🎤 de tu teclado y habla. ¿Letras chicas? Toca "A+ Letra grande" arriba.</p>`;
+  app.querySelectorAll('[data-necesita]').forEach(a=>a.onclick=e=>{e.preventDefault();exito('Primero inscríbete','Para votar necesitas estar inscrito y confirmado por el comité.')});
+ },
  inscribirme(){const pre=PRE;PRE=null;
   const calles=FR.calles||[];
-  if(!calles.length){app.innerHTML=`<h2>Inscripción al padrón</h2><p class="warn">El comité todavía está cargando las calles de ${esc(FR.nombre)}. Vuelve pronto.</p>`;return}
-  app.innerHTML=`<h2>Inscripción al padrón</h2>
-  <p class="lead">Cada adulto de la casa se inscribe por separado. Un hijo o nieto puede llenarlo por sus papás o abuelos.</p>
-  <form id="fIns">
-   <div class="row2"><label>Calle<select id="iCalle" required>${calles.map(c=>`<option>${esc(c.n)}</option>`).join('')}</select></label><label>Número<input id="iNum" required maxlength="12" inputmode="numeric"></label></div>
-   <div class="note" style="margin:0"><b>¿Estás en tu casa ahorita?</b> Toca el botón para guardar su ubicación en el mapa del comité (opcional).<div class="vote"><button type="button" class="btn sm alt" id="iGeo">Guardar ubicación de mi casa</button><span class="meta" id="iGeoM"></span></div></div>
-   <label>Nombre completo<input id="iNom" required minlength="3" maxlength="120" autocomplete="name"></label>
-   <div class="row"><label>WhatsApp<input id="iTel" required inputmode="tel" maxlength="20" placeholder="981 000 0000"></label><label>Correo <small>(opcional)</small><input id="iMail" type="email" maxlength="120"></label></div>
-   <div class="row"><label>Fecha de nacimiento <small>(para felicitarte)</small><input id="iNac" type="date"></label><label>Vive en la casa como<select id="iTipo"><option>Dueño</option><option>Inquilino</option><option>Familiar del dueño</option></select></label></div>
-   <div class="ine"><div class="ph" id="iPrev">Foto INE</div><div style="display:grid;gap:6px"><b>Foto de la INE, solo el frente</b>${fotoBtns('iFoto','Tomar foto de la INE')}<small class="hint">Después de tomarla podrás girarla y acomodarla en el recuadro. Se guarda cerrada: solo la ve el comité.</small></div></div>
-   <label>Sección electoral <small>(viene en tu INE, ej. 0092)</small><input id="iSec" inputmode="numeric" maxlength="4" placeholder="0092"></label>
-   <label>Últimos 4 caracteres de tu clave de elector<input id="iU4" required maxlength="4" pattern="[A-Za-z0-9]{4}" autocapitalize="characters"><small>Vienen en tu INE. Te los pediremos cada vez que votes, para saber que eres tú.</small></label>
-   <fieldset><legend>Representante (opcional)</legend><p class="hint" style="margin:0">Para personas mayores: el familiar que vota y recibe avisos a su nombre.</p>
-    <div class="row"><label>Nombre<input id="iRep" maxlength="120"></label><label>WhatsApp<input id="iRepTel" inputmode="tel" maxlength="20"></label></div></fieldset>
-   <fieldset><legend>Datos de emergencia (opcional)</legend><p class="hint" style="margin:0">Para que el comité sepa cómo ayudar si te pasa algo. Solo los ve el comité.</p>
-    <div class="row"><label>Tipo de sangre<select id="eSan"><option value="">No sé / prefiero no decir</option>${['O+','O-','A+','A-','B+','B-','AB+','AB-'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Alergias<input id="eAle" maxlength="200"></label></div>
-    <label>Algo importante de salud<input id="eSal" maxlength="200"></label>
-    <p class="hint" style="margin:0"><b>¿A quién llamamos si te pasa algo?</b></p>
-    <label>Nombre<input id="eCN" maxlength="120" placeholder="Ana Mena"></label>
-    <div class="row"><label>Parentesco<select id="eCP"><option value="">Escoge</option><option>Esposo(a)</option><option>Hijo(a)</option><option>Nieto(a)</option><option>Hermano(a)</option><option>Papá / Mamá</option><option>Otro familiar</option><option>Vecino(a) / amigo(a)</option></select></label><label>Teléfono<input id="eCT" inputmode="tel" maxlength="20" placeholder="981 000 0000"></label></div>
-    <label class="chk"><input type="checkbox" id="eOk">Autorizo que el comité guarde estos datos de salud solo para emergencias.</label></fieldset>
-   <label class="chk"><input type="checkbox" id="iMay" required>Soy mayor de 18 años y vivo en este domicilio.</label>
-   <label class="chk"><input type="checkbox" id="iAv" required>Acepto que mis datos sean solo para el comité de ${esc(FR.nombre)}, sin publicidad ni campañas, y que puedo pedir que se borren.</label>
-   <button class="btn" type="submit" id="iBtn">Enviar inscripción</button><p class="para">Tu inscripción le llega al comité para que la valide. Cuando quede validada te mandan por WhatsApp tu link personal para votar.</p>
-   <p class="msg" id="iMsg" role="status"></p></form>`;
-  if(pre){$('iCalle').value=pre[0];$('iNum').value=pre[1]}
-  let foto=null,geo=null;
-  $('iGeo').onclick=()=>{if(!navigator.geolocation)return toast('Tu celular no permite ubicación.');$('iGeoM').textContent='Buscando…';navigator.geolocation.getCurrentPosition(p=>{geo=[p.coords.latitude,p.coords.longitude];$('iGeoM').textContent='Ubicación guardada ✓'},()=>{$('iGeoM').textContent='No se pudo. Revisa que la ubicación esté activada.'},{enableHighAccuracy:true,timeout:15000})};
-  bindFoto('iFoto',async f=>{try{foto=await editarINE(f);$('iPrev').innerHTML=`<img src="${URL.createObjectURL(foto)}" alt="Vista previa de la INE">`}catch(x){if(x)err(x)}});
-  $('fIns').onsubmit=async e=>{e.preventDefault();const m=$('iMsg');m.className='msg';
-   const em=$('eSan').value||$('eAle').value.trim()||$('eSal').value.trim()||$('eCN').value.trim()||$('eCT').value.trim();
-   if(($('eCN').value.trim()||$('eCP').value)&&!$('eCT').value.trim()){$('eCT').focus();toast('Falta el teléfono del contacto de emergencia.');return}
-   if(em&&!$('eOk').checked){$('eOk').focus();toast('Para guardar datos de emergencia, marca la casilla de autorización.');return}
-   if(!foto){toast('Falta la foto de la INE.');return}
-   $('iBtn').disabled=true;m.textContent='Enviando…';
-   try{const id=await rpc('inscribir',{p:{fracc:FR.id,calle:$('iCalle').value,numero:$('iNum').value,nombre:$('iNom').value,tel:$('iTel').value,correo:$('iMail').value,nac:$('iNac').value,tipo:$('iTipo').value,ult4:$('iU4').value,seccion:$('iSec').value,rep_nombre:$('iRep').value,rep_tel:$('iRepTel').value,mayor:$('iMay').checked,aviso:$('iAv').checked,em_ok:$('eOk').checked,sangre:$('eSan').value,alergias:$('eAle').value,salud:$('eSal').value,c_nombre:$('eCN').value,c_parentesco:$('eCP').value,c_tel:$('eCT').value,lat:geo?geo[0]:'',lng:geo?geo[1]:''}});
-    const {error}=await SB.storage.from('ine').upload(`${FR.id}/${id}.jpg`,foto,{contentType:'image/jpeg',upsert:false});
-    if(error)throw new Error('Se guardó tu inscripción pero no subió la foto. Avísale al comité.');
-    await rpc('marcar_ine',{p_id:id});
-    e.target.reset();$('iPrev').textContent='Foto INE';foto=null;m.className='msg ok';m.textContent='¡Listo! Tu inscripción quedó pendiente. El comité la revisará y te escribirá por WhatsApp.';
-   }catch(x){m.className='msg err';m.textContent=x.message}finally{$('iBtn').disabled=false}};
+  if(!calles.length){app.innerHTML=`<h2>Inscripción</h2><p class="warn">El comité todavía está cargando las calles de ${esc(FR.nombre)}. Vuelve pronto.</p>`;return}
+  const K='vr_ins_'+FR.id;let D=LS.get(K)||{paso:1,calle:calles[0].n,tipo:'Dueño'};if(pre){D.calle=pre[0];D.numero=pre[1]}
+  let foto=WZFOTO,geo=null;const N=7,save=()=>LS.set(K,D);
+  const campos=['calle','numero','nombre','tipo','tel','rep','rep_tel','sec','u4','nac','sangre','ale','sal','cn','cp','ct'];
+  const P={
+   1:{t:'¿Dónde vives?',h:`<label>Calle<select id="w_calle">${calles.map(c=>`<option${c.n===D.calle?' selected':''}>${esc(c.n)}</option>`).join('')}</select></label><label>Número de tu casa<input id="w_numero" inputmode="numeric" maxlength="12" value="${esc(D.numero||'')}"></label><button type="button" class="btn alt" id="w_geo">📍 Estoy en mi casa: guardar ubicación</button><span class="meta" id="w_geoM"></span>`,ok:()=>D.numero?'':'Escribe el número de tu casa.'},
+   2:{t:'¿Cómo te llamas?',h:`<label>Tu nombre completo, como viene en tu INE<input id="w_nombre" maxlength="120" autocomplete="name" value="${esc(D.nombre||'')}"></label><label>Vives en la casa como<select id="w_tipo">${['Dueño','Inquilino','Familiar del dueño'].map(x=>`<option${x===D.tipo?' selected':''}>${x}</option>`).join('')}</select></label>`,ok:()=>(D.nombre||'').trim().length>=3?'':'Escribe tu nombre completo.'},
+   3:{t:'¿Cuál es tu WhatsApp?',h:`<label>Número de WhatsApp<input id="w_tel" inputmode="tel" maxlength="20" placeholder="981 000 0000" value="${esc(D.tel||'')}"></label><details${D.rep?' open':''}><summary>¿Un familiar está llenando esto por ti?</summary><p class="para">Pon sus datos: él o ella recibirá los avisos y podrá votar a tu nombre.</p><label>Nombre del familiar<input id="w_rep" maxlength="120" value="${esc(D.rep||'')}"></label><label>WhatsApp del familiar<input id="w_rep_tel" inputmode="tel" maxlength="20" value="${esc(D.rep_tel||'')}"></label></details>`,ok:()=>(D.tel||'').replace(/\D/g,'').length>=10?'':'Escribe tu número de WhatsApp de 10 dígitos.'},
+   4:{t:'Foto de tu INE',h:`<p class="lead">Solo el frente. Se guarda cerrada: solo la ve el comité.</p><div class="ph" id="w_prev" style="max-width:320px">${foto?'':'Foto INE'}</div>${fotoBtns('w_ine','📷 Tomar foto de mi INE')}<label>Sección <small>(número de 4 cifras en tu INE, ej. 0092)</small><input id="w_sec" inputmode="numeric" maxlength="4" value="${esc(D.sec||'')}"></label><label>Últimos 4 caracteres de tu clave de elector<input id="w_u4" maxlength="4" autocapitalize="characters" value="${esc(D.u4||'')}"></label><button type="button" class="btn ghost" id="w_sinine" style="width:100%">No la tengo ahorita, la subo después</button>`,ok:()=>foto&&(D.u4||'').length!==4?'Escribe los 4 últimos caracteres de tu clave de elector.':(foto||D.sinIne?'':'Toma la foto de tu INE, o toca "No la tengo ahorita".')},
+   5:{t:'¿Cuándo naciste?',opt:1,h:`<p class="lead">Es para felicitarte en tu cumpleaños. Si no quieres, toca "Saltar".</p><label>Fecha de nacimiento<input id="w_nac" type="date" value="${esc(D.nac||'')}"></label>`,ok:()=>''},
+   6:{t:'Datos para emergencias',opt:1,h:`<p class="lead">Para saber cómo ayudarte si te pasa algo. Solo los ve el comité. Si no quieres, toca "Saltar".</p><label>Tipo de sangre<select id="w_sangre"><option value="">No sé</option>${['O+','O-','A+','A-','B+','B-','AB+','AB-'].map(x=>`<option${x===D.sangre?' selected':''}>${x}</option>`).join('')}</select></label><label>Alergias<input id="w_ale" maxlength="200" value="${esc(D.ale||'')}"></label><label>Algo importante de salud<input id="w_sal" maxlength="200" value="${esc(D.sal||'')}"></label><p class="hint"><b>¿A quién llamamos si te pasa algo?</b></p><label>Nombre<input id="w_cn" maxlength="120" value="${esc(D.cn||'')}"></label><label>Parentesco<select id="w_cp"><option value="">Escoge</option>${['Esposo(a)','Hijo(a)','Nieto(a)','Hermano(a)','Papá / Mamá','Otro familiar','Vecino(a) / amigo(a)'].map(x=>`<option${x===D.cp?' selected':''}>${x}</option>`).join('')}</select></label><label>Teléfono<input id="w_ct" inputmode="tel" maxlength="20" value="${esc(D.ct||'')}"></label><label class="chk"><input type="checkbox" id="w_eok"${D.eok?' checked':''}>Autorizo que el comité guarde estos datos solo para emergencias.</label>`,ok:()=>((D.sangre||D.ale||D.sal||D.cn||D.ct)&&!D.eok)?'Marca la casilla de autorización, o deja todo vacío y toca Saltar.':''},
+   7:{t:'Último paso',h:`<label class="chk"><input type="checkbox" id="w_may"${D.may?' checked':''}>Soy mayor de 18 años y vivo en este domicilio.</label><label class="chk"><input type="checkbox" id="w_av"${D.av?' checked':''}>Acepto que mis datos sean solo para el comité de ${esc(FR.nombre)}, sin publicidad ni campañas, y que puedo pedir que se borren.</label><div class="note">Revisa: <b>${esc(D.nombre||'')}</b> · ${esc((D.calle||'')+' '+(D.numero||''))} · WhatsApp ${esc(D.tel||'')}${foto?' · INE ✓':' · <b>INE pendiente</b>'}</div>`,ok:()=>D.may&&D.av?'':'Marca las dos casillas para enviar.'}
+  };
+  const show=()=>{const p=P[D.paso];app.innerHTML=`<div class="wz"><p class="meta" style="margin:0">Paso ${D.paso} de ${N}</p><div class="paso"><i style="width:${D.paso/N*100}%"></i></div><h2>${p.t} ${oye(p.t)}</h2><form id="wF" style="gap:16px">${p.h}<div class="nav2">${D.paso>1?'<button type="button" class="btn ghost" id="w_atras">← Atrás</button>':'<span></span>'}<button class="btn" id="w_sig">${D.paso===N?'✅ Enviar inscripción':'Siguiente →'}</button></div>${p.opt?'<button type="button" class="btn ghost" id="w_salta" style="width:100%">Saltar este paso</button>':''}</form></div>`;
+   if(D.paso===4&&foto)$('w_prev').innerHTML=`<img src="${URL.createObjectURL(foto)}" alt="Tu INE">`;
+   app.querySelectorAll('input,select').forEach(el=>{const k=el.id.replace('w_','');const f=()=>{D[k]=el.type==='checkbox'?el.checked:el.value;save()};el.oninput=f;el.onchange=f});
+   if($('w_geo'))$('w_geo').onclick=()=>{if(!navigator.geolocation)return toast('Tu celular no permite ubicación.');$('w_geoM').textContent='Buscando…';navigator.geolocation.getCurrentPosition(p=>{geo=[p.coords.latitude,p.coords.longitude];D.geo=geo;save();$('w_geoM').textContent='Ubicación guardada ✓'},()=>{$('w_geoM').textContent='No se pudo. No pasa nada, sigue.'},{enableHighAccuracy:true,timeout:15000})};
+   if(D.paso===4){bindFoto('w_ine',async f=>{try{foto=await editarINE(f);WZFOTO=foto;D.sinIne=false;save();$('w_prev').innerHTML=`<img src="${URL.createObjectURL(foto)}" alt="Tu INE">`}catch(x){if(x)err(x)}});$('w_sinine').onclick=()=>{D.sinIne=true;D.paso++;save();show()}}
+   if($('w_atras'))$('w_atras').onclick=()=>{D.paso--;save();show()};
+   if($('w_salta'))$('w_salta').onclick=()=>{if(D.paso===6){['sangre','ale','sal','cn','cp','ct'].forEach(k=>D[k]='');D.eok=false}D.paso++;save();show()};
+   $('wF').onsubmit=async e=>{e.preventDefault();const m=p.ok();if(m){toast(m);hablar(m);return}if(D.paso<N){D.paso++;save();show();window.scrollTo(0,0);return}
+    const b=$('w_sig');b.disabled=true;b.textContent='Enviando…';
+    try{const r=await rpc('inscribir2',{p:{fracc:FR.id,calle:D.calle,numero:D.numero,nombre:D.nombre,tel:D.tel,tipo:D.tipo,nac:D.nac||'',ult4:foto?D.u4:'',seccion:D.sec||'',rep_nombre:D.rep||'',rep_tel:D.rep_tel||'',mayor:!!D.may,aviso:!!D.av,em_ok:!!D.eok,sangre:D.sangre||'',alergias:D.ale||'',salud:D.sal||'',c_nombre:D.cn||'',c_parentesco:D.cp||'',c_tel:D.ct||'',lat:D.geo?D.geo[0]:'',lng:D.geo?D.geo[1]:''}});
+     let subio=false;if(foto){const up=await SB.storage.from('ine').upload(`${FR.id}/${r.id}.jpg`,foto,{contentType:'image/jpeg'});if(!up.error){await rpc('marcar_ine',{p_id:r.id});subio=true}}
+     LS.set('vr_t_'+FR.id,r.token);LS.del(K);WZFOTO=null;TOKEN=r.token;const nom=(D.nombre||'').split(' ')[0];
+     await publico();exito(`¡Listo, ${nom}!`,subio?'Tu inscripción llegó al comité. Te avisarán por WhatsApp cuando quede confirmada.':'Tu inscripción llegó al comité. Te falta la foto de tu INE: cuando la tengas, abre esta misma página y toca "Subir mi INE".');
+    }catch(x){err(x);b.disabled=false;b.textContent='✅ Enviar inscripción'}};
+  };
+  show();
+ },
+ subirine(){
+  app.innerHTML=`<div class="wz"><h2>Sube tu INE ${oye('Toma la foto del frente de tu INE y escribe los datos que se piden.')}</h2><p class="lead">Solo el frente. Se guarda cerrada: solo la ve el comité.</p><form id="sF" style="gap:16px"><div class="ph" id="s_prev" style="max-width:320px">Foto INE</div>${fotoBtns('s_ine','📷 Tomar foto de mi INE')}<label>Sección <small>(4 cifras, ej. 0092)</small><input id="s_sec" inputmode="numeric" maxlength="4"></label><label>Últimos 4 caracteres de tu clave de elector<input id="s_u4" maxlength="4" autocapitalize="characters"></label><button class="btn" id="s_ok" style="min-height:56px;font-size:19px">✅ Enviar mi INE</button></form></div>`;
+  let f=null;bindFoto('s_ine',async x=>{try{f=await editarINE(x);$('s_prev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="Tu INE">`}catch(e){if(e)err(e)}});
+  $('sF').onsubmit=async e=>{e.preventDefault();if(!f)return toast('Primero toma la foto de tu INE.');if($('s_u4').value.trim().length!==4)return toast('Escribe los 4 últimos caracteres de tu clave de elector.');
+   $('s_ok').disabled=true;try{const id=await rpc('completar_ine',{p_token:TOKEN,p_seccion:$('s_sec').value,p_ult4:$('s_u4').value});const up=await SB.storage.from('ine').upload(`${FR.id}/${id}.jpg`,f,{contentType:'image/jpeg'});if(up.error)throw up.error;await rpc('marcar_ine',{p_id:id});YO=await rpc('yo',{p_token:TOKEN});exito('¡INE recibida!','El comité ya puede confirmar tu inscripción.')}catch(x){err(x);$('s_ok').disabled=false}};
  },
  async avisos(){
   app.innerHTML=`<h2>Avisos de ${esc(FR.nombre)}</h2><p class="lead">Eventos, ventas de vecinos, servicios y noticias de la comunidad.${YO?' Toca "Voy a asistir" para que el organizador sepa cuántos van.':' Para confirmar asistencia necesitas tu link personal, que te manda el comité cuando quedas validado.'}</p><div class="chips" id="aCh"></div><div id="aL">Cargando…</div>
   ${YO?`<details><summary>Publicar un aviso</summary><form id="fAv"><label>Categoría<select id="aCat"><option>Cultural</option><option>Ventas</option><option>Servicios</option><option>Comunidad</option></select></label><label>Título<input id="aTit" required minlength="3" maxlength="120"></label><label>Detalle<textarea id="aTxt" maxlength="1000"></textarea></label><div class="row"><label>Fecha<input id="aFec" maxlength="60"></label><label>Lugar<input id="aLug" maxlength="120"></label></div><button class="btn">Publicar</button><p class="para">Máximo 3 avisos al día. Los avisos políticos solo los publica el comité al aprobar una visita.</p></form></details>`:''}`;
   let cat='Todos',L=[];
   const draw=()=>{$('aCh').innerHTML=['Todos',...CATS].map(c=>`<button type="button" class="${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('');
-   $('aL').innerHTML=L.filter(a=>cat==='Todos'||a.cat===cat).map(a=>`<div class="card"><span class="cat">${esc(a.cat)}</span><h3>${esc(a.titulo)}</h3>${a.texto?`<p>${esc(a.texto)}</p>`:''}<p class="meta">${esc(a.fecha||'')}${a.lugar?' · '+esc(a.lugar):''}</p><div class="vote"><button class="btn sm ${a.yo?'':'alt'}" data-a="${a.id}">${a.yo?'Voy a asistir ✓':'Voy a asistir'}</button><span class="meta">${a.asis} confirmaron</span></div></div>`).join('')||'<p class="lead">No hay avisos todavía.</p>'};
+   $('aL').innerHTML=L.filter(a=>cat==='Todos'||a.cat===cat).map(a=>`<div class="card"><div class="top"><span>${ori(a.origen==='vecino'?'v':a.origen==='politico'?'p':'c')} <span class="cat">${esc(a.cat)}</span></span>${oye(a.titulo+'. '+(a.texto||'')+'. '+(a.fecha||'')+' '+(a.lugar||''))}</div><h3>${esc(a.titulo)}</h3>${a.texto?`<p style="white-space:pre-line">${esc(a.texto)}</p>`:''}<p class="meta">${esc(a.fecha||'')}${a.lugar?' · '+esc(a.lugar):''}</p><div class="vote"><button class="btn sm ${a.yo?'':'alt'}" data-a="${a.id}">${a.yo?'Voy a asistir ✓':'Voy a asistir'}</button><span class="meta">${a.asis} confirmaron</span></div></div>`).join('')||'<p class="lead">No hay avisos todavía.</p>'};
   const load=async()=>{L=await rpc('avisos_publicos',{p_fracc:FR.id,p_token:TOKEN});draw()};
   $('aCh').onclick=e=>{if(e.target.dataset.c){cat=e.target.dataset.c;draw()}};
   $('aL').onclick=async e=>{const id=e.target.dataset.a;if(!id)return;if(!TOKEN){toast('Necesitas tu link personal para confirmar asistencia.');return}try{const r=await rpc('asistir',{p_token:TOKEN,p_aviso:+id});if(r!=='ok'&&r!=='quitado')toast(r);load()}catch(x){err(x)}};
@@ -251,13 +277,13 @@ const PUB={
  },
  async reportes(){
   app.innerHTML=`<h2>Reportes del fraccionamiento</h2><p class="lead">Luminarias apagadas, fugas, basura, baches… El comité les da seguimiento y los lleva al Ayuntamiento. Para algo urgente llama al 911.</p>
-  ${YO?`<details open><summary>Hacer un reporte</summary>${FORM_REP()}</details>`:'<p class="note">Para hacer reportes necesitas tu link personal, que te manda el comité cuando quedas validado. Aquí puedes ver los que ya están.</p>'}
+  ${YO&&YO.estado==='Validado'?`<details open><summary>🛠️ Hacer un reporte</summary>${FORM_REP_FACIL()}</details>`:YO?'<p class="note">Podrás hacer reportes en cuanto el comité confirme tu inscripción.</p>':'<p class="note">Para hacer reportes primero inscríbete. Aquí puedes ver los que ya están.</p>'}
   <div class="chips" id="rpCh"></div><div id="rpL2">Cargando…</div>`;
   let est='Todos',L=[],geo=null;
   const draw=()=>{$('rpCh').innerHTML=['Todos','Recibido','En atención','Resuelto'].map(c=>`<button type="button" class="${c===est?'on':''}" data-e="${c}">${c}</button>`).join('');$('rpL2').innerHTML=dibReportes(L.filter(r=>est==='Todos'||r.estado===est));cargarHist($('rpL2'),false)};
   const load=async()=>{const {data,error}=await SB.from('reportes').select('*').eq('fracc_id',FR.id).order('created_at',{ascending:false}).limit(100);if(error)throw error;L=data;draw()};
   $('rpCh').onclick=e=>{if(e.target.dataset.e){est=e.target.dataset.e;draw()}};
-  if(YO)bindFormReporte(async(d,foto)=>{const id=await rpc('reportar',{p_token:TOKEN,p:d});await subirFotoRep(id,foto);load()});
+  if(YO&&YO.estado==='Validado'){bindFacil();bindFormReporte(async(d,foto)=>{if(!d.cat)throw new Error('Primero toca el dibujo del problema.');d.titulo=d.titulo||RCAT_N[d.cat]||d.cat;if(d.lugar)d.titulo+=' – '+d.lugar.slice(0,60);const id=await rpc('reportar',{p_token:TOKEN,p:d});await subirFotoRep(id,foto);load();$('rpTiles').querySelectorAll('.tile').forEach(t=>t.classList.remove('sel'));$('rpC').value='';exito('¡Reporte enviado!','El comité le dará seguimiento. Puedes ver cómo va en esta misma página.')})}
   load().catch(err);
  },
  async emerg(){app.innerHTML=`<h2>Teléfonos de emergencia</h2><p class="lead">Toca un número para llamar. Si tu celular no marca, el número también está escrito.</p><div id="tL">Cargando…</div>`;$('tL').innerHTML=await dibTels(FR)},
@@ -333,7 +359,7 @@ function filaVecino(v){
  const tel=v.rep_tel||v.tel,msg=`Hola ${v.nombre.split(' ')[0]}, ya quedaste validado en el padrón de ${FR.nombre}. Este es tu link personal para votar y confirmar asistencia (no lo compartas): ${linkPersonal(v)}`;
  return `<div class="per"><p><b>${esc(v.nombre)}</b><small>${v.seccion?'Sección '+String(v.seccion).padStart(4,'0')+' · ':''}${esc(v.tipo||'')} · ${esc(v.tel)}${v.rep_nombre?' · Representante: '+esc(v.rep_nombre)+' '+esc(v.rep_tel||''):''}</small>
  <small>${v.ine_path?'INE guardada (cerrada)':v.ine_borrada?'INE borrada a petición':'Sin foto de INE'}${v.validado_en?' · Validado el '+new Date(v.validado_en).toLocaleDateString('es-MX'):''}</small>${emTxt(v.emergencias)}</p>
- <span class="acts">${v.estado==='Validado'?'<span class="tag v">✓ Validado</span>':`<button class="btn sm" data-a="val" data-id="${v.id}">Validar</button>`}
+ <span class="acts">${v.estado==='Validado'?'<span class="tag v">✓ Validado</span>':(v.ine_path?`<button class="btn sm" data-a="val" data-id="${v.id}">Validar</button>`:'<span class="tag r">Falta INE</span>')}
  ${v.ine_path?`<button class="btn sm alt" data-a="ver" data-id="${v.id}">Ver INE</button><button class="btn sm ghost" data-a="borrar" data-id="${v.id}">Borrar INE</button>`:''}
  ${v.estado==='Validado'?`<a class="btn sm alt" href="${waLink(tel,msg)}">Mandar su link</a>`:''}
  <button class="btn sm ghost" data-a="baja" data-id="${v.id}">Dar de baja</button></span></div>`;
@@ -444,7 +470,7 @@ const ST={
   app.innerHTML=`<h2>Reportes</h2><p class="lead">Cambia el estado según avance: Recibido, En atención o Resuelto. La respuesta la ven todos los vecinos. "Hacer oficio" prepara la carta para el Ayuntamiento.</p><div class="vote" style="margin-bottom:10px"><button class="btn sm" id="rpDep">Oficios por dependencia</button><button class="btn sm alt" id="rpConv">Propuesta de convenio con el Ayuntamiento</button></div><div id="rpTop"></div><details><summary>Hacer un reporte (comité)</summary>${FORM_REP()}</details><div class="chips" id="rpCh" style="margin-top:14px"></div><div id="rpL2">Cargando…</div>`;
   let est='Recibido',L=[],V=[];
   const draw=()=>{$('rpCh').innerHTML=['Recibido','En atención','Resuelto','Todos'].map(c=>`<button type="button" class="${c===est?'on':''}" data-e="${c}">${c} ${c==='Todos'?'':'('+L.filter(r=>r.estado===c).length+')'}</button>`).join('');
-   $('rpL2').innerHTML=dibReportes(L.filter(r=>est==='Todos'||r.estado===est),r=>{const v=V.find(x=>x.id===r.vecino_id);return `${v?`<p class="para">Reportó: ${esc(v.nombre)} · ${esc(v.calle+' '+v.numero)} · ${esc(v.tel)}${r.nombre_publico?'':' (no quiso mostrar su nombre)'}</p>`:''}${r.solo_comite?'<p class="tag r" style="margin-top:8px">Solo lo ve el comité</p>':''}<p class="hint" style="margin:10px 0 0"><b>Estado, prioridad y respuesta</b></p><div class="vote"><select data-pr="${r.id}" style="flex:1 1 120px;width:auto" aria-label="Prioridad">${['Urgente','Alta','Media','Baja'].map(x=>`<option${x===(r.prioridad||'Media')?' selected':''}>${x}</option>`).join('')}</select><select data-r="${r.id}" style="flex:1 1 150px;width:auto" aria-label="Estado">${['Recibido','En atención','Resuelto'].map(x=>`<option${x===r.estado?' selected':''}>${x}</option>`).join('')}</select><input data-rr="${r.id}" value="${esc(r.respuesta||'')}" maxlength="500" placeholder="Respuesta para los vecinos" style="flex:2 1 200px;width:auto"><label class="chk" style="flex:1 1 100%;font-size:14px"><input type="checkbox" data-sc="${r.id}"${r.solo_comite?' checked':''}>Solo para el comité (no lo ven los vecinos)</label><button class="btn sm" data-g="${r.id}">Guardar</button><button class="btn sm alt" data-of="${r.id}">Hacer oficio</button>${r.cat==='Lote baldío / maleza'?`<button class="btn sm alt" data-cp="${r.id}">Carta al propietario</button><button class="btn sm alt" data-au="${r.id}">Autorización de limpieza</button>`:''}<button class="btn sm ghost" data-x="${r.id}">Borrar</button></div>
+   $('rpL2').innerHTML=dibReportes(L.filter(r=>est==='Todos'||r.estado===est),r=>{const v=V.find(x=>x.id===r.vecino_id);return `${v?`<p class="para">Reportó: ${esc(v.nombre)} · ${esc(v.calle+' '+v.numero)} · ${esc(v.tel)}${r.nombre_publico?'':' (no quiso mostrar su nombre)'}</p>`:''}${r.solo_comite?'<p class="tag r" style="margin-top:8px">Solo lo ve el comité</p>':''}<p class="hint" style="margin:10px 0 0"><b>Estado, prioridad y respuesta</b></p><div class="vote"><select data-pr="${r.id}" style="flex:1 1 120px;width:auto" aria-label="Prioridad">${['Urgente','Alta','Media','Baja'].map(x=>`<option${x===(r.prioridad||'Media')?' selected':''}>${x}</option>`).join('')}</select><select data-r="${r.id}" style="flex:1 1 150px;width:auto" aria-label="Estado">${['Recibido','En atención','Resuelto'].map(x=>`<option${x===r.estado?' selected':''}>${x}</option>`).join('')}</select><select data-rd2="${r.id}" style="flex:1 1 130px;width:auto" aria-label="Quién responde"><option${r.respuesta_de!=='Autoridad'?' selected':''}>Comité</option><option${r.respuesta_de==='Autoridad'?' selected':''}>Autoridad</option></select><input data-rr="${r.id}" value="${esc(r.respuesta||'')}" maxlength="500" placeholder="Respuesta para los vecinos" style="flex:2 1 200px;width:auto"><label class="chk" style="flex:1 1 100%;font-size:14px"><input type="checkbox" data-sc="${r.id}"${r.solo_comite?' checked':''}>Solo para el comité (no lo ven los vecinos)</label><button class="btn sm" data-g="${r.id}">Guardar</button><button class="btn sm alt" data-of="${r.id}">Hacer oficio</button>${r.cat==='Lote baldío / maleza'?`<button class="btn sm alt" data-cp="${r.id}">Carta al propietario</button><button class="btn sm alt" data-au="${r.id}">Autorización de limpieza</button>`:''}<button class="btn sm ghost" data-x="${r.id}">Borrar</button></div>
    <details style="margin-top:8px"><summary>Datos privados del comité</summary><div style="display:grid;gap:8px"><p class="para" style="margin:0">Solo lo ve el comité, nunca los vecinos.</p><label>Casa o predio del propietario <small>(calle y número, ej. Calle Temporal 16)</small><input data-pk="${r.id}" maxlength="100"></label><label>Propietario<input data-pp="${r.id}" maxlength="200"></label><label>Cómo contactarlo<input data-pc="${r.id}" maxlength="200" placeholder="Teléfono, inmobiliaria…"></label><label>Notas<textarea data-pn="${r.id}" maxlength="1500"></textarea></label><button class="btn sm" data-pg="${r.id}">Guardar datos privados</button></div></details>
    <div class="vote">${fotoBtns('rf'+r.id,r.foto_path?'Agregar otra foto':'Agregar foto')}<button class="btn sm alt" data-ub="${r.id}">${r.lat?'Corregir ubicación: estoy aquí':'Poner ubicación: estoy aquí'}</button></div>`});
    cargarHist($('rpL2'),true);
@@ -465,7 +491,7 @@ const ST={
    const cp=e.target.dataset.cp;if(cp){const r=L.find(y=>y.id==cp);return cartaProp(r)}
    const au=e.target.dataset.au;if(au){const r=L.find(y=>y.id==au);return autorizacion(r)}
    const ub=e.target.dataset.ub;if(ub){if(!navigator.geolocation)return toast('Tu celular no permite ubicación.');toast('Buscando tu ubicación…');navigator.geolocation.getCurrentPosition(async p=>{const {error}=await SB.from('reportes').update({lat:p.coords.latitude,lng:p.coords.longitude}).eq('id',ub);if(error)return err(error);toast('Ubicación guardada.');load()},()=>toast('No se pudo. Activa la ubicación del celular.'),{enableHighAccuracy:true,timeout:15000});return}
-   if(g){const {error}=await SB.from('reportes').update({solo_comite:$('rpL2').querySelector(`[data-sc="${g}"]`).checked,prioridad:$('rpL2').querySelector(`[data-pr="${g}"]`).value,estado:$('rpL2').querySelector(`[data-r="${g}"]`).value,respuesta:$('rpL2').querySelector(`[data-rr="${g}"]`).value.trim()||null,updated_at:new Date().toISOString()}).eq('id',g);if(error)return err(error);toast('Guardado.');load()}
+   if(g){const {error}=await SB.from('reportes').update({solo_comite:$('rpL2').querySelector(`[data-sc="${g}"]`).checked,prioridad:$('rpL2').querySelector(`[data-pr="${g}"]`).value,estado:$('rpL2').querySelector(`[data-r="${g}"]`).value,respuesta:$('rpL2').querySelector(`[data-rr="${g}"]`).value.trim()||null,respuesta_de:$('rpL2').querySelector(`[data-rd2="${g}"]`).value,updated_at:new Date().toISOString()}).eq('id',g);if(error)return err(error);toast('Guardado.');load()}
    if(x&&await confirmar('¿Borrar este reporte? Hazlo solo si es falso u ofensivo.')){const r=L.find(y=>y.id==x);if(r.foto_path)await SB.storage.from('reportes').remove([r.foto_path]);const {error}=await SB.from('reportes').delete().eq('id',x);if(error)return err(error);load()}};
   load().catch(err);
  },
@@ -509,9 +535,11 @@ const ST={
   <div class="card"><h3>Sección y distritos</h3><p class="para">Vienen en la INE de los vecinos (sección) y en la página del INE o del IEEC (distritos).</p><div class="row"><label>Sección(es)<input id="kSe" value="${esc(FR.secciones||'')}" maxlength="40"></label><label>Distrito local<input id="kDl" value="${esc(FR.distrito_local||'')}" maxlength="10"></label></div><label>Distrito federal<input id="kDf" value="${esc(FR.distrito_federal||'')}" maxlength="10"></label><label>Dónde votan (casilla)<input id="kCa" value="${esc(FR.casilla||'')}" maxlength="200" placeholder="Escuela…, calle…"></label><label>Nota de la casilla<input id="kCn" value="${esc(FR.casilla_nota||'')}" maxlength="200" placeholder="Dato de la elección 2024; confirmar en ubicatucasilla.ine.mx"></label><button class="btn sm" id="kSG" style="margin-top:8px">Guardar</button></div>
   <div class="card"><h3>Representantes</h3><p class="para">Diputados, presidente municipal, regidores o quien corresponda. Pon solo teléfonos y correos de oficina, nunca personales. Los vecinos los ven en "Quién te representa".</p><div id="kR">Cargando…</div>
    <details><summary>Agregar representante</summary><form id="fR"><div class="row"><label>Cargo<input id="rC" required maxlength="80" placeholder="Diputado local"></label><label>Nombre<input id="rN" required maxlength="120"></label></div><div class="row"><label>Partido<input id="rP" maxlength="60"></label><label>Distrito<input id="rD" maxlength="120"></label></div><div class="row"><label>Teléfono de oficina<input id="rT" maxlength="40"></label><label>Correo de oficina<input id="rE" maxlength="120"></label></div><label>Dirección de la oficina<input id="rO" maxlength="200"></label><label>Fuente (de dónde sacaste el dato)<input id="rF" maxlength="200" required></label><button class="btn sm">Agregar</button></form></details></div>
+  <div class="card"><h3>WhatsApp de ayuda</h3><p class="para">Es el número del botón "💬 Ayuda" que ven los vecinos. Pon el de alguien del comité que pueda contestar.</p><div style="display:flex;gap:6px"><input id="kAy" inputmode="tel" maxlength="20" value="${esc(FR.ayuda_tel||'')}"><button class="btn sm" id="kAyG">Guardar</button></div></div>
   <div class="card"><h3>Teléfonos de emergencia</h3><p class="para">911, 089 y CFE 071 ya vienen. Agrega los de aquí: agua potable, Protección Civil, módulo de policía, etc.</p><div id="kT">Cargando…</div>
    <details><summary>Agregar teléfono</summary><form id="fT"><div class="row"><label>Nombre<input id="tN" required maxlength="80" placeholder="SMAPAC (agua)"></label><label>Teléfono<input id="tT" required maxlength="40"></label></div><label>Nota<input id="tO" maxlength="150"></label><button class="btn sm">Agregar</button></form></details></div>
   <div class="card"><h3>Centro del mapa</h3><p class="para">Párate en la entrada o en medio del fraccionamiento y toca el botón. El mapa del comité abrirá ahí.</p><button class="btn sm alt" id="kCen">Usar mi ubicación como centro</button> <span class="meta">${FR.lat?'Ya tiene centro guardado.':'Sin centro todavía.'}</span></div>`;
+  $('kAyG').onclick=async()=>{const v=$('kAy').value.replace(/\D/g,'')||null;const {data,error}=await SB.from('fraccionamientos').update({ayuda_tel:v}).eq('id',FR.id).select();if(error||!data.length)return toast(NOAUT);FR.ayuda_tel=v;toast('Guardado.')};
   const loadT=async()=>{$('kT').innerHTML=await dibTels(FR,true)};loadT();
   $('kT').onclick=async e=>{const id=e.target.dataset.td;if(!id||!await confirmar('¿Quitar este teléfono?'))return;const {error}=await SB.from('telefonos').delete().eq('id',id);if(error)return err(error);loadT()};
   $('fT').onsubmit=async e=>{e.preventDefault();const {error}=await SB.from('telefonos').insert({fracc_id:FR.id,nombre:$('tN').value.trim(),telefono:$('tT').value.trim(),nota:$('tO').value.trim()||null});if(error)return err(error);e.target.reset();loadT()};
@@ -552,6 +580,31 @@ const ST={
 };
 
 /* ---------- dibujos compartidos ---------- */
+function hablar(t){try{const s=window.speechSynthesis;if(!s)return toast('Tu celular no puede leer en voz alta.');s.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/[🔊📣🛠️🗳️🆘📝➕💡🕳️🗑️💧🌿🐕⚡♿❓✅🐾🛡️🏠🏛️]/gu,''));u.lang='es-MX';u.rate=.92;const v=s.getVoices().find(x=>/es[-_](MX|US)/i.test(x.lang))||s.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;s.speak(u)}catch(e){toast('Tu celular no puede leer en voz alta.')}}
+const oye=t=>`<button type="button" class="oye" data-oye="${esc(t)}">🔊 Escuchar</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-oye]');if(b)hablar(b.dataset.oye)});
+function exito(tit,sub){const d=document.createElement('div');d.id='exito';d.innerHTML=`<div style="max-width:440px;display:grid;gap:14px;justify-items:center"><div class="ok">✅</div><h2 style="font-size:30px">${esc(tit)}</h2>${sub?`<p class="lead" style="font-size:18px">${esc(sub)}</p>`:''}${oye(tit+'. '+(sub||''))}<button class="btn" style="min-height:56px;font-size:19px;width:100%" id="exOk">Volver al inicio</button></div>`;document.body.append(d);hablar(tit+'. '+(sub||''));d.querySelector('#exOk').onclick=()=>{d.remove();location.hash='#inicio'}}
+const ORI={c:'🛡️ Comité',v:'🏠 Vecino',a:'🏛️ Autoridad',p:'🗳️ Visita política'};
+const ori=k=>`<span class="ori ${k}">${ORI[k]}</span>`;
+const LS={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const RCAT_E={'Alumbrado':'💡','Calles y banquetas':'🕳️','Basura y limpieza':'🗑️','Agua y drenaje':'💧','Lote baldío / maleza':'🌿','Animales sueltos':'🐕','Postes y cables (CFE)':'⚡','Accesibilidad':'♿','Otro':'❓'};
+const RCAT_N={'Alumbrado':'Luz / foco','Calles y banquetas':'Bache o banqueta','Basura y limpieza':'Basura','Agua y drenaje':'Agua o drenaje','Lote baldío / maleza':'Terreno con monte','Animales sueltos':'Perros sueltos','Postes y cables (CFE)':'Poste o cables','Accesibilidad':'Rampa / silla de ruedas','Otro':'Otra cosa'};
+const FORM_REP_FACIL=()=>`<form id="fRp" class="wz"><h2>1. ¿Qué problema es? ${oye('¿Qué problema es? Toca el dibujo.')}</h2>
+ <div class="cats" id="rpTiles">${Object.keys(RCAT_E).map(c=>`<button type="button" class="tile" data-rc="${esc(c)}"><span class="e">${RCAT_E[c]}</span><b>${RCAT_N[c]}</b></button>`).join('')}</div>
+ <input type="hidden" id="rpC" value=""><input type="hidden" id="rpT" value="">
+ <h2 style="margin-top:16px">2. Toma una foto ${oye('Toma una foto del problema. Si no puedes, sigue sin foto.')}</h2>${fotoBtns('rpF','📷 Tomar foto')}<div id="rpPrev"></div>
+ <h2 style="margin-top:16px">3. ¿Dónde es? ${oye('¿Dónde es? Si estás ahí, toca Estoy aquí. Si no, escribe la calle o toca el mapa.')}</h2>
+ <div class="vote"><button type="button" class="btn" id="rpG">📍 Estoy aquí</button><span class="meta" id="rpGM">Sin marcar</span></div>
+ <label>Calle y referencia <small>(opcional)</small><input id="rpL" maxlength="150" placeholder="Frente al número 39"></label>
+ <div id="rpMap" class="pick"></div><p class="para">Si no estás ahí, toca el mapa donde está el problema.</p>
+ <h2 style="margin-top:16px">4. Cuéntanos (opcional) ${oye('Cuéntanos qué pasa. Puedes tocar el micrófono del teclado y hablar.')}</h2>
+ <textarea id="rpX" maxlength="800" placeholder="Toca el micrófono 🎤 del teclado y habla"></textarea>
+ <label class="chk"><input type="checkbox" id="rpUrg">⚠️ Es peligroso: alguien se puede lastimar</label>
+ <select id="rpP" class="hide"><option>Media</option><option>Urgente</option></select>
+ <label class="chk"><input type="checkbox" id="rpN" checked>Que aparezca mi nombre en el reporte</label>
+ <button class="btn" id="rpB" style="min-height:58px;font-size:19px;width:100%">Enviar reporte</button></form>`;
+function bindFacil(){$('rpTiles').onclick=e=>{const b=e.target.closest('[data-rc]');if(!b)return;$('rpTiles').querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',t===b));$('rpC').value=b.dataset.rc;$('rpT').value=RCAT_N[b.dataset.rc]};
+ $('rpUrg').onchange=e=>{$('rpP').value=e.target.checked?'Urgente':'Media'}}
 const normCasa=t=>sinAc(String(t||'')).replace(/\b(calle|av|avenida|no|num|numero)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
 const AREA={'Convivencia vecinal':'servicios','Animales sueltos':'animal','Accesibilidad':'servicios','Postes y cables (CFE)':'cfe','Predio limpio (muestra)':'catastro','Alumbrado':'servicios','Calles y banquetas':'servicios','Basura y limpieza':'servicios','Parques y áreas verdes':'servicios','Lote baldío / maleza':'catastro','Agua y drenaje':'smapac','Seguridad':'servicios','Otro':'servicios'};
 const PIDE={'Convivencia vecinal':'Solicitamos su orientación y, en su caso, apoyo con señalamiento para ordenar el estacionamiento en la zona.',
@@ -624,13 +677,12 @@ async function oficiosDep(L,quien){
 
 San Francisco de Campeche, Camp., a ${hoy}.
 
-C. ${nom(pres).toUpperCase()}
-${(pres.cargo||'Presidenta Municipal').toUpperCase()}${esCFE?', ':' DEL '}${(pres.dependencia||'H. Ayuntamiento de Campeche').toUpperCase()}
+${esCFE?`C. ${nom(pres).toUpperCase()}
+${(pres.cargo||'').toUpperCase()}, ${(pres.dependencia||'CFE').toUpperCase()}`:`C. ${nom(area).toUpperCase()}
+${(area.cargo||'TITULAR DEL ÁREA CORRESPONDIENTE').toUpperCase()}
+${(area.dependencia||'H. Ayuntamiento de Campeche').toUpperCase()}`}
 P R E S E N T E
-${esCFE?'':`
-AT'N: ${area.cargo||'Área correspondiente'}
-C. ${nom(area)}
-`}
+
 Los vecinos de ${FR.nombre}, organizados en su Comité Vecinal provisional, contribuyentes cumplidos de este municipio, nos permitimos solicitar su intervención para atender los siguientes problemas, documentados con fotografía, ubicación y fecha. Los enlistamos de lo más urgente a lo menos urgente:
 
 ${rs.map((r,i)=>`${i+1}. [${(r.prioridad||'Media').toUpperCase()}] Reporte No. ${r.id} – ${r.titulo}
@@ -650,7 +702,7 @@ ${staff.nombre||staff.email}
 Comité Vecinal provisional de ${FR.nombre}
 Tel.: ____________________
 
-c.c.p. ${esCFE?'H. Ayuntamiento de Campeche':'Presidencia Municipal'}
+c.c.p. C. ${nom(g('presidencia'))}, Presidenta Municipal de Campeche. Para su conocimiento.
 c.c.p. Archivo del Comité Vecinal de ${FR.nombre}`;
   docModal('Oficio: '+(N[k]||k),t,'Imprime, firma y entrégalo en la oficina; pide sello de recibido con fecha. Anexa las fotos impresas de cada reporte.')}}
 async function convenio(L){const {data:A}=await SB.from('autoridades').select('*');const g=k=>(A||[]).find(a=>a.clave===k)||{};const pres=g('presidencia'),srv=g('servicios');
@@ -746,14 +798,13 @@ async function oficio(r,quien){
 
 San Francisco de Campeche, Camp., a ${hoy}.
 
-C. ${nom(pres).toUpperCase()}
-${(pres.cargo||'Presidenta Municipal').toUpperCase()}${esCFE?', ':' DEL '}${(pres.dependencia||'H. Ayuntamiento de Campeche').toUpperCase()}
+${esCFE?`C. ${nom(pres).toUpperCase()}
+${(pres.cargo||'').toUpperCase()}, ${(pres.dependencia||'CFE').toUpperCase()}`:`C. ${nom(area).toUpperCase()}
+${(area.cargo||'TITULAR DEL ÁREA CORRESPONDIENTE').toUpperCase()}
+${(area.dependencia||'H. Ayuntamiento de Campeche').toUpperCase()}`}
 P R E S E N T E
 
-${esCFE?'':`AT'N: ${area.cargo||'Área correspondiente'}${area.dependencia&&area.dependencia!==pres.dependencia?', '+area.dependencia:''}
-C. ${nom(area)}
-
-`}Por medio del presente, los vecinos de ${FR.nombre}, a través de su Comité Vecinal provisional, nos permitimos solicitar de la manera más atenta su intervención para atender la siguiente situación:
+Por medio del presente, los vecinos de ${FR.nombre}, a través de su Comité Vecinal provisional, nos permitimos solicitar de la manera más atenta su intervención para atender la siguiente situación:
 
 Reporte: No. ${r.id} – ${r.cat}
 Ubicación: ${r.lugar||'—'}${mapa}
@@ -775,6 +826,7 @@ ${staff.nombre||staff.email}
 Comité Vecinal provisional de ${FR.nombre}
 Tel.: ____________________
 
+c.c.p. C. ${nom(g('presidencia'))}, Presidenta Municipal de Campeche. Para su conocimiento.
 c.c.p. Archivo del Comité Vecinal de ${FR.nombre}`;
  const {data:FX}=await SB.from('reportes_fotos').select('path').eq('reporte_id',r.id).order('created_at');const fotos=[r.foto_path,...(FX||[]).map(x=>x.path)].filter(Boolean).map(fotoRep);const foto=fotos.length;
  const box=document.createElement('div');box.className='modal';box.innerHTML=`<div class="mbox"><h3>Oficio del reporte No. ${r.id}</h3><p class="para">Revisa y corrige lo que diga CONFIRMAR antes de mandarlo. Puedes escribir directo aquí.</p>
@@ -876,7 +928,7 @@ const PORD={Urgente:0,Alta:1,Media:2,Baja:3};
 function dibReportes(L,extra){return L.slice().sort((a,b)=>(PORD[a.prioridad]??2)-(PORD[b.prioridad]??2)||new Date(b.created_at)-new Date(a.created_at)).map(r=>`<div class="card ${r.prioridad==='Urgente'?'pU':r.prioridad==='Alta'?'pA':''}"><div class="top"><span><span class="pri ${r.prioridad||'Media'}">${r.prioridad||'Media'}</span> <span class="cat">${esc(r.cat)}</span></span><span class="tag ${r.estado==='Resuelto'?'v':r.estado==='En atención'?'p':'g'}">${r.estado}</span></div><h3>${esc(r.titulo)}</h3>${r.texto?`<p>${esc(r.texto)}</p>`:''}
  ${r.foto_path?`<img src="${fotoRep(r.foto_path)}" alt="Foto del reporte" loading="lazy" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0">`:''}
  <p class="meta">${esc(r.lugar||'')}${r.lugar?' · ':''}${new Date(r.created_at).toLocaleString('es-MX',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}${r.updated_at&&r.estado!=='Recibido'?' · Actualizado: '+new Date(r.updated_at).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}${r.lat?` · <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}">Ver en el mapa</a>`:''}</p>
- ${r.nombre_publico?`<p class="meta">Reportó: <b>${esc(r.nombre_publico)}</b></p>`:''}<div data-fx="${r.id}" style="display:flex;gap:6px;flex-wrap:wrap"></div><div class="hist" data-h="${r.id}"></div>${r.respuesta?`<p class="note" style="margin:6px 0 0"><b>Comité:</b> ${esc(r.respuesta)}</p>`:''}${extra?extra(r):''}</div>`).join('')||'<p class="lead">No hay reportes aquí.</p>'}
+ <p class="meta">${ori(r.vecino_id?'v':'c')} ${r.nombre_publico&&r.nombre_publico!=='Comité vecinal'?esc(r.nombre_publico):''}</p><div data-fx="${r.id}" style="display:flex;gap:6px;flex-wrap:wrap"></div><div class="hist" data-h="${r.id}"></div>${r.respuesta?`<p class="note" style="margin:6px 0 0">${ori(r.respuesta_de==='Autoridad'?'a':'c')} ${esc(r.respuesta)}</p>`:''}${extra?extra(r):''}</div>`).join('')||'<p class="lead">No hay reportes aquí.</p>'}
 async function dibTels(f,editable){const {data,error}=await SB.from('telefonos').select('*').eq('fracc_id',f.id).order('orden').order('id');if(error)return `<p class="warn">${esc(error.message)}</p>`;
  return data.map(t=>`<div class="per card" style="margin-bottom:8px"><p><b>${esc(t.nombre)}</b>${t.nota?`<small>${esc(t.nota)}</small>`:''}</p><span class="acts"><a class="btn" href="tel:${esc(t.telefono.replace(/[^\d+]/g,''))}">${esc(t.telefono)}</a>${editable?`<button class="btn sm ghost" data-td="${t.id}">Quitar</button>`:''}</span></div>`).join('')}
 const REGLAS=f=>`<h2>Reglas de Vecinos en Red</h2><p class="lead">Las reglas de ${esc(f.nombre)}. El comité las puede ajustar en asamblea.</p>
@@ -902,6 +954,8 @@ function dibApoyos(L){
 }
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{if(localStorage.getItem('vr_grande'))document.documentElement.classList.add('grande')}catch(e){}
+$('aMas').onclick=()=>{const g=document.documentElement.classList.toggle('grande');try{g?localStorage.setItem('vr_grande','1'):localStorage.removeItem('vr_grande')}catch(e){}};
 init().catch(e=>{app.innerHTML=`<p class="warn">No se pudo cargar: ${esc(e.message)}</p>`});
 }
 </script>
