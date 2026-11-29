@@ -376,7 +376,9 @@ function cambiarClave(obligado){
  $('fCl').onsubmit=async e=>{e.preventDefault();if($('c1').value!==$('c2').value){$('cM').textContent='No coinciden.';return}
   const {error}=await SB.auth.updateUser({password:$('c1').value});if(error){$('cM').textContent=error.message;return}await rpc('clave_cambiada');staff.debe_cambiar_clave=false;toast('Contraseña guardada.');entrarStaff()};
 }
-async function vecinosFR(){const {data,error}=await SB.from('vecinos').select('*, emergencias(*)').eq('fracc_id',FR.id).neq('estado','Baja').order('calle').order('numero');if(error)throw error;return data}
+let STN={};
+async function vecinosFR(){try{const {data:S}=await SB.rpc('staff_nombres',{p_fracc:FR.id});STN={};(S||[]).forEach(x=>STN[x.id]=x.nombre)}catch(e){}
+ const {data,error}=await SB.from('vecinos').select('*, emergencias(*)').eq('fracc_id',FR.id).neq('estado','Baja').order('calle').order('numero');if(error)throw error;return data}
 async function verINE(v){try{if(!(await rpc('log_ine',{p_vecino:v.id})))return toast(NOAUT);const {data,error}=await SB.storage.from('ine').createSignedUrl(v.ine_path,60);if(error)throw error;$('ineImg').src=data.signedUrl;$('ineBox').style.display='grid'}catch(x){err(x)}}
 $('ineCerrar').onclick=()=>{$('ineBox').style.display='none';$('ineImg').src=''};
 const linkPersonal=v=>`${BASE}?f=${v.fracc_id}&t=${v.token}`;
@@ -385,8 +387,8 @@ function emTxt(e){if(!e)return'';const c=[e.contacto_nombre,e.contacto_parentesc
 function filaVecino(v){
  const tel=v.rep_tel||v.tel,msg=`Hola ${v.nombre.split(' ')[0]}, ya quedaste validado en el padrón de ${FR.nombre}. Este es tu link personal para votar y confirmar asistencia (no lo compartas): ${linkPersonal(v)}`;
  return `<div class="per"><p><b>${esc(v.nombre)}</b><small>${v.seccion?'Sección '+String(v.seccion).padStart(4,'0')+' · ':''}${esc(v.tipo||'')} · ${esc(v.tel)}${v.rep_nombre?' · Representante: '+esc(v.rep_nombre)+' '+esc(v.rep_tel||''):''}</small>
- <small>${v.ine_path?'INE guardada (cerrada)':v.ine_borrada?'INE borrada a petición':'Sin foto de INE'}${v.validado_en?' · Validado el '+new Date(v.validado_en).toLocaleDateString('es-MX'):''}</small>${emTxt(v.emergencias)}</p>
- <span class="acts">${v.estado==='Validado'?'<span class="tag v">✓ Validado</span>':(v.ine_path?`<button class="btn sm" data-a="val" data-id="${v.id}">Validar</button>`:'<span class="tag r">Falta INE</span>')}
+ <small>${v.ine_path?'INE guardada (cerrada)':v.ine_borrada?'INE borrada a petición':'Sin foto de INE'}${v.validado_en?' · Validado el '+new Date(v.validado_en).toLocaleDateString('es-MX')+(v.validado_por?' por <b>'+esc(STN[v.validado_por]||'otro miembro del comité')+'</b>':''):''}</small>${emTxt(v.emergencias)}</p>
+ <span class="acts">${v.estado==='Validado'?'<span class="tag v">✓ Validado</span>':(v.ine_path?`<button class="btn sm" data-a="val" data-id="${v.id}">Validar</button>`:`<span class="tag r">Falta INE</span><button class="btn sm" data-a="subine" data-id="${v.id}">📷 Subir su INE</button><a class="btn sm alt" href="${waLink(tel,`Hola ${v.nombre.split(' ')[0]}, para terminar tu inscripción en ${FR.nombre} falta la foto de tu INE (solo el frente). Ábrela aquí y toca "Subir mi INE": ${linkPersonal(v)}#subirine`)}">Pedirle su INE por WhatsApp</a><button class="btn sm ghost" data-a="valsin" data-id="${v.id}">Validar sin INE</button>`)}
  ${v.ine_path?`<button class="btn sm alt" data-a="ver" data-id="${v.id}">Ver INE</button><button class="btn sm ghost" data-a="borrar" data-id="${v.id}">Borrar INE</button>`:''}
  ${v.estado==='Validado'?`<a class="btn sm alt" href="${waLink(tel,msg)}">Mandar su link</a>`:''}
  <button class="btn sm ghost" data-a="baja" data-id="${v.id}">Dar de baja</button></span></div>`;
@@ -395,6 +397,8 @@ async function accionVecino(a,id,L,after){
  const v=L.find(x=>x.id===id);if(!v)return;
  try{
   if(a==='ver')return verINE(v);
+  if(a==='subine'){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.capture='environment';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const b=await editarINE(f);toast('Subiendo INE…');const up=await SB.storage.from('ine').upload(`${FR.id}/${v.id}.jpg`,b,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;const ok=await rpc('marcar_ine',{p_id:v.id});toast(ok?'INE guardada. Ya puedes validarlo.':'No se pudo marcar la INE.');after&&after()}catch(x){if(x)err(x)}};inp.click();return}
+  if(a==='valsin'){if(!await confirmar(`¿Validar a ${v.nombre} sin foto de INE? Hazlo solo si viste su INE en persona o lo conoces bien. Quedará registrado que lo validaste tú.`))return;a='val'}
   if(a==='val'){const ch={};if(!v.ult4){const u=(prompt('Este vecino no puso los últimos 4 caracteres de su clave de elector. Míralos en la foto de su INE y escríbelos aquí (o deja vacío para validarlo así):')||'').trim().toUpperCase();if(u&&!/^[A-Z0-9]{4}$/.test(u))return toast('Deben ser 4 letras o números.');if(u)ch.ult4=u}
    if(!v.seccion){const sc=(prompt('Sección de su INE (4 números, ej. 0092). Deja vacío si no la ves:')||'').replace(/\D/g,'').replace(/^0+/,'');if(sc)ch.seccion=sc}
    const {error}=await SB.from('vecinos').update({...ch,estado:'Validado',validado_por:staff.id,validado_en:new Date().toISOString()}).eq('id',id);if(error)throw error;toast('Validado. Ahora mándale su link por WhatsApp.')}
