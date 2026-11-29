@@ -467,7 +467,7 @@ const ST={
   load().catch(err);
  },
  async reportes(){
-  app.innerHTML=`<h2>Reportes</h2><p class="lead">Cambia el estado según avance: Recibido, En atención o Resuelto. La respuesta la ven todos los vecinos. "Hacer oficio" prepara la carta para el Ayuntamiento.</p><div class="vote" style="margin-bottom:10px"><button class="btn sm" id="rpDep">Oficios por dependencia</button><button class="btn sm alt" id="rpConv">Propuesta de convenio con el Ayuntamiento</button></div><div id="rpTop"></div><details><summary>Hacer un reporte (comité)</summary>${FORM_REP()}</details><div class="chips" id="rpCh" style="margin-top:14px"></div><div id="rpL2">Cargando…</div>`;
+  app.innerHTML=`<h2>Reportes</h2><p class="lead">Cambia el estado según avance: Recibido, En atención o Resuelto. La respuesta la ven todos los vecinos. "Hacer oficio" prepara la carta para el Ayuntamiento.</p><div class="vote" style="margin-bottom:10px"><button class="btn sm" id="rpDep">Oficios por dependencia</button><button class="btn sm alt" id="rpOfs">📨 Oficios enviados</button><button class="btn sm alt" id="rpConv">Propuesta de convenio con el Ayuntamiento</button></div><div id="rpTop"></div><details><summary>Hacer un reporte (comité)</summary>${FORM_REP()}</details><div class="chips" id="rpCh" style="margin-top:14px"></div><div id="rpL2">Cargando…</div>`;
   let est='Recibido',L=[],V=[];
   const draw=()=>{$('rpCh').innerHTML=['Recibido','En atención','Resuelto','Todos'].map(c=>`<button type="button" class="${c===est?'on':''}" data-e="${c}">${c} ${c==='Todos'?'':'('+L.filter(r=>r.estado===c).length+')'}</button>`).join('');
    $('rpL2').innerHTML=dibReportes(L.filter(r=>est==='Todos'||r.estado===est),r=>{const v=V.find(x=>x.id===r.vecino_id);return `${v?`<p class="para">Reportó: ${esc(v.nombre)} · ${esc(v.calle+' '+v.numero)} · ${esc(v.tel)}${r.nombre_publico?'':' (no quiso mostrar su nombre)'}</p>`:''}${r.solo_comite?'<p class="tag r" style="margin-top:8px">Solo lo ve el comité</p>':''}<p class="hint" style="margin:10px 0 0"><b>Estado, prioridad y respuesta</b></p><div class="vote"><select data-pr="${r.id}" style="flex:1 1 120px;width:auto" aria-label="Prioridad">${['Urgente','Alta','Media','Baja'].map(x=>`<option${x===(r.prioridad||'Media')?' selected':''}>${x}</option>`).join('')}</select><select data-r="${r.id}" style="flex:1 1 150px;width:auto" aria-label="Estado">${['Recibido','En atención','Resuelto'].map(x=>`<option${x===r.estado?' selected':''}>${x}</option>`).join('')}</select><select data-rd2="${r.id}" style="flex:1 1 130px;width:auto" aria-label="Quién responde"><option${r.respuesta_de!=='Autoridad'?' selected':''}>Comité</option><option${r.respuesta_de==='Autoridad'?' selected':''}>Autoridad</option></select><input data-rr="${r.id}" value="${esc(r.respuesta||'')}" maxlength="500" placeholder="Respuesta para los vecinos" style="flex:2 1 200px;width:auto"><label class="chk" style="flex:1 1 100%;font-size:14px"><input type="checkbox" data-sc="${r.id}"${r.solo_comite?' checked':''}>Solo para el comité (no lo ven los vecinos)</label><button class="btn sm" data-g="${r.id}">Guardar</button><button class="btn sm alt" data-of="${r.id}">Hacer oficio</button>${r.cat==='Lote baldío / maleza'?`<button class="btn sm alt" data-cp="${r.id}">Carta al propietario</button><button class="btn sm alt" data-au="${r.id}">Autorización de limpieza</button>`:''}<button class="btn sm ghost" data-x="${r.id}">Borrar</button></div>
@@ -481,7 +481,7 @@ const ST={
   let abierto=false;app.querySelector('details').addEventListener('toggle',e=>{if(e.target.open&&!abierto){abierto=true;bindFormReporte(async(d,foto)=>{if(!d.titulo)throw new Error('Escribe qué pasa.');const {data,error}=await SB.from('reportes').insert({fracc_id:FR.id,prioridad:d.prioridad,cat:d.cat,titulo:d.titulo,texto:d.texto||null,lugar:d.lugar||null,lat:d.lat||null,lng:d.lng||null,nombre_publico:d.mostrar?(staff.nombre||staff.email):null}).select('id').single();if(error)throw error;await subirFotoRep(data.id,foto);est='Recibido';load()})}});
   $('rpCh').onclick=e=>{if(e.target.dataset.e){est=e.target.dataset.e;draw()}};
   $('rpConv').onclick=()=>convenio(L);
-  $('rpDep').onclick=()=>oficiosDep(L,quien);
+  $('rpOfs').onclick=()=>verOficios();$('rpDep').onclick=()=>oficiosDep(L,quien);
   const quien=r=>r.nombre_publico||((V.find(v=>v.id===r.vecino_id)||{}).nombre)||'Comité';
   const top=()=>{const c={};L.forEach(r=>{const n=quien(r);c[n]=(c[n]||0)+1});const t=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5);
    $('rpTop').innerHTML=t.length?`<div class="card"><h3>Vecinos que más reportan</h3>${t.map(([n,k])=>`<p class="meta" style="margin:4px 0"><b>${esc(n)}</b> · ${k} ${k>1?'reportes':'reporte'}</p>`).join('')}<p class="para">Para reconocer a quienes cuidan la colonia, vivan o no en esa calle.</p></div>`:''};
@@ -570,8 +570,8 @@ const ST={
    $('vlL').innerHTML=P.map(p=>`<div class="per" style="padding-inline:0"><p><b>${esc(p.nombre||p.email)}</b><small>${esc(p.email)} · ${p.rol==='admin'?'Administrador general':'Validador de '+esc((FRS.find(f=>f.id===p.fracc_id)||{}).nombre||'—')}</small></p>${p.rol==='validador'?`<button class="btn sm ghost" data-q="${p.id}">Quitar</button>`:''}</div>`).join('');
    const {data:B}=await SB.from('bitacora').select('*').order('created_at',{ascending:false}).limit(50);const nom=id=>(P.find(p=>p.id===id)||{}).nombre||'—';
    $('bL').innerHTML=B.map(b=>`<div class="per" style="padding-inline:0"><p>${esc(nom(b.usuario))} · ${esc(b.accion)}${b.detalle?' · '+esc(b.detalle):''}<small>${new Date(b.created_at).toLocaleString('es-MX')}</small></p></div>`).join('')||'<p class="meta">Sin movimientos.</p>'};
-  const loadA=async()=>{const {data}=await SB.from('autoridades').select('*').order('clave');$('auL').innerHTML=(data||[]).map(a=>`<div style="display:grid;gap:6px;margin:10px 0;padding-top:10px;border-top:1px solid var(--line)"><b>${esc(a.cargo)}</b><small class="hint">${esc(a.dependencia||'')}</small><input data-an="${a.clave}" value="${esc(a.nombre||'')}" placeholder="Nombre" maxlength="120"><label class="chk"><input type="checkbox" data-ac="${a.clave}"${a.confirmar?' checked':''}>Falta confirmar el nombre</label><button class="btn sm" data-ag="${a.clave}">Guardar</button></div>`).join('')};loadA();
-  $('auL').onclick=async e=>{const k=e.target.dataset.ag;if(!k)return;const {error}=await SB.from('autoridades').update({nombre:$('auL').querySelector(`[data-an="${k}"]`).value.trim()||null,confirmar:$('auL').querySelector(`[data-ac="${k}"]`).checked}).eq('clave',k);if(error)return err(error);toast('Guardado.')};
+  const loadA=async()=>{const {data}=await SB.from('autoridades').select('*').order('clave');$('auL').innerHTML=(data||[]).map(a=>`<div style="display:grid;gap:6px;margin:10px 0;padding-top:10px;border-top:1px solid var(--line)"><b>${esc(a.cargo)}</b><small class="hint">${esc(a.dependencia||'')}</small><input data-an="${a.clave}" value="${esc(a.nombre||'')}" placeholder="Nombre" maxlength="120"><input data-aco="${a.clave}" type="email" value="${esc(a.correo||'')}" placeholder="Correo oficial del área"><label class="chk"><input type="checkbox" data-ac="${a.clave}"${a.confirmar?' checked':''}>Falta confirmar el nombre</label><button class="btn sm" data-ag="${a.clave}">Guardar</button></div>`).join('')};loadA();
+  $('auL').onclick=async e=>{const k=e.target.dataset.ag;if(!k)return;const {error}=await SB.from('autoridades').update({nombre:$('auL').querySelector(`[data-an="${k}"]`).value.trim()||null,correo:$('auL').querySelector(`[data-aco="${k}"]`).value.trim()||null,confirmar:$('auL').querySelector(`[data-ac="${k}"]`).checked}).eq('clave',k);if(error)return err(error);toast('Guardado.')};
   $('vlL').onclick=async e=>{const id=e.target.dataset.q;if(!id||!await confirmar('¿Quitar a este validador? Ya no podrá entrar.'))return;try{const r=await rpc('quitar_validador',{p_id:id});if(r!=='ok')toast(r);load()}catch(x){err(x)}};
   $('fV').onsubmit=async e=>{e.preventDefault();try{const r=await rpc('crear_validador',{p_email:$('vaE').value,p_nombre:$('vaN').value,p_fracc:$('vaF').value,p_clave:$('vaP').value});if(r!=='ok')return toast(r);toast('Cuenta creada. Mándale su correo y contraseña temporal.');e.target.reset();load()}catch(x){err(x)}};
   $('fF').onsubmit=async e=>{e.preventDefault();const {error}=await SB.from('fraccionamientos').insert({id:$('fI').value.trim(),nombre:$('fN').value.trim()});if(error)return err(error);const {data}=await SB.from('fraccionamientos').select('*').order('nombre');FRS=data;toast('Fraccionamiento creado. Agrégale sus calles en "Calles y links".');entrarStaff()};
@@ -662,6 +662,54 @@ INE: ________________                    Comité Vecinal provisional
                                          Tel.: __________________
 
 Testigo: _____________________________   Testigo: _____________________________`,'Pídele copia de su INE. Hagan dos ejemplares firmados: uno para el propietario y otro para el comité.')}
+const fh=d=>new Date(d).toLocaleString('es-MX',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
+const LINEA_EV=(o)=>o&&o.correo_at?`Este oficio fue enviado por correo electrónico a ${o.correo_a} el ${fh(o.correo_at)}, y se entrega también impreso en sus oficinas. Se solicita sello, nombre y firma de acuse de recibido.`:`Este oficio se envía por correo electrónico a la dirección oficial del área y se entrega también impreso en sus oficinas. Se solicita sello, nombre y firma de acuse de recibido.`;
+async function canalizar(o){const p=[`📨 Oficio ${o.folio} a ${o.area}`];if(o.correo_at)p.push('correo '+new Date(o.correo_at).toLocaleDateString('es-MX',{day:'numeric',month:'short'}));if(o.impreso_at)p.push('entregado impreso '+new Date(o.impreso_at).toLocaleDateString('es-MX',{day:'numeric',month:'short'}));if(o.respuesta_at)p.push('ya respondieron');
+ const txt=p.join(' · ');for(const id of o.reportes){await SB.from('reportes').update({canalizado:txt,estado:'En atención',updated_at:new Date().toISOString()}).eq('id',id).neq('estado','Resuelto')}}
+async function envioModal(c,rec){
+ let o=rec||null;const box=document.createElement('div');box.className='modal';
+ const st=()=>o?`<p class="note"><b>${esc(o.folio)}</b> · ${esc(o.area||'')}<br>${o.correo_at?'✅':'⬜'} Correo${o.correo_at?': '+esc(o.correo_a)+' · '+fh(o.correo_at):''}<br>${o.whatsapp_at?'✅':'⬜'} WhatsApp${o.whatsapp_at?': '+fh(o.whatsapp_at):''}<br>${o.impreso_at?'✅':'⬜'} Impreso con sello${o.impreso_at?': '+fh(o.impreso_at)+' · recibió '+esc(o.recibio||''):''}<br>${o.respuesta_at?'✅ Respondieron: '+esc(o.respuesta||''):'⬜ Respuesta del área'}</p>`:'<p class="warn">Primero toca "1. Dar folio". Así queda registrado y con número.</p>';
+ box.innerHTML=`<div class="mbox"><h3>${esc(c.titulo)}</h3><p class="para">Revisa lo que diga CONFIRMAR. Hazlo en este orden para que quede evidencia: folio, correo, impreso con sello.</p><div id="evSt"></div>
+ <textarea id="ofT" style="min-height:42vh;font-size:14px;line-height:1.45">${esc(o&&o.texto||c.texto)}</textarea>
+ <div style="display:grid;gap:8px">
+  <button class="btn sm" id="ev1">1. Dar folio y guardar</button>
+  <label>Correo del área<input id="evCo" type="email" value="${esc((o&&o.correo_a)||(c.dest&&c.dest.correo)||'')}" placeholder="correo@campeche.gob.mx"></label>
+  <button class="btn sm" id="ev2">2. ✉️ Mandar por correo${c.cc&&c.cc.correo?' (con copia a Presidencia)':''}</button>
+  <button class="btn sm alt" id="evW">Mandar también por WhatsApp</button>
+  <button class="btn sm" id="ev3">3. 🖨️ Imprimir o guardar PDF</button>
+  <details><summary>4. 📷 Ya lo entregué impreso: registrar sello de recibido</summary><div style="display:grid;gap:8px;margin-top:8px"><label>¿Quién lo recibió?<input id="evRe" maxlength="120" value="${esc(o&&o.recibio||'')}" placeholder="Nombre y cargo"></label><label>Fecha y hora del sello<input id="evFe" type="datetime-local"></label>${fotoBtns('evA','📷 Foto del sello de recibido')}<button class="btn sm" id="ev4">Guardar acuse</button></div></details>
+  <details><summary>5. Respuesta del área</summary><div style="display:grid;gap:8px;margin-top:8px"><textarea id="evRs" maxlength="800" placeholder="Qué contestaron y su folio">${esc(o&&o.respuesta||'')}</textarea><button class="btn sm" id="ev5">Guardar respuesta</button></div></details>
+  <button class="btn sm ghost" id="evX">Cerrar</button></div></div>`;
+ document.body.append(box);const q=x=>box.querySelector(x);let acuse=null;
+ const pinta=()=>{q('#evSt').innerHTML=st();q('#ev1').disabled=!!o;q('#ev1').textContent=o?'1. Folio: '+o.folio+' ✓':'1. Dar folio y guardar'};pinta();
+ const ponTexto=()=>{let t=q('#ofT').value;if(o)t=t.replace(/^OFICIO No\..*$/m,'OFICIO No. '+o.folio);t=t.replace(/^Este oficio (se envía|fue enviado).*$/m,LINEA_EV(o));q('#ofT').value=t};
+ const guarda=async ch=>{const {data,error}=await SB.from('oficios').update({...ch,texto:q('#ofT').value}).eq('id',o.id).select().single();if(error)throw error;o=data;await canalizar(o);pinta()};
+ const necesita=()=>{if(!o){toast('Primero toca "1. Dar folio".');return true}};
+ q('#evX').onclick=()=>box.remove();
+ q('#ev1').onclick=async()=>{try{const {data,error}=await SB.from('oficios').insert({fracc_id:FR.id,clave:c.clave,area:c.areaNom,reportes:c.reps.map(r=>r.id),texto:q('#ofT').value}).select().single();if(error)throw error;o=data;ponTexto();await guarda({});toast('Folio '+o.folio)}catch(x){err(x)}};
+ q('#ev2').onclick=async()=>{if(necesita())return;const co=q('#evCo').value.trim();if(!/^\S+@\S+\.\S+$/.test(co))return toast('Escribe el correo del área.');
+  try{o.correo_at=new Date().toISOString();o.correo_a=co;ponTexto();await guarda({correo_a:co,correo_at:o.correo_at});
+   if(c.dest&&c.dest.clave&&!c.dest.correo)await SB.from('autoridades').update({correo:co}).eq('clave',c.dest.clave);
+   const cc=c.cc&&c.cc.correo?'&cc='+encodeURIComponent(c.cc.correo):'';
+   location.href=`mailto:${encodeURIComponent(co)}?subject=${encodeURIComponent(o.folio+' – '+(q('#ofT').value.match(/^ASUNTO:\s*(.*)$/m)||[,'Oficio vecinal'])[1])}${cc}&body=${encodeURIComponent(q('#ofT').value+'\n\n(Se adjunta el oficio en PDF y las fotografías.)')}`;
+   toast('Se abrió tu correo. Adjunta el PDF y las fotos, y toca Enviar.')}catch(x){err(x)}};
+ q('#evW').onclick=async()=>{if(necesita())return;try{await guarda({whatsapp_at:new Date().toISOString()});location.href='https://wa.me/'+(c.dest&&c.dest.tel?telMX(c.dest.tel):'')+'?text='+encodeURIComponent(q('#ofT').value)}catch(x){err(x)}};
+ q('#ev3').onclick=()=>{if(necesita())return;ponTexto();const w=window.open('','_blank');if(!w)return toast('Permite ventanas emergentes para imprimir.');
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(o.folio)}</title><style>body{font:12pt/1.5 Arial,sans-serif;margin:2.5cm;color:#000}pre{white-space:pre-wrap;font:inherit}img{max-width:100%;max-height:9cm;margin-top:1cm;border:1px solid #999}.ac{margin-top:1.5cm;border:1px dashed #000;padding:12px;width:8cm;height:4cm;font-size:10pt}@media print{body{margin:2cm}}</style></head><body><pre>${esc(q('#ofT').value)}</pre><div class="ac">ACUSE DE RECIBIDO<br>Sello, fecha, hora, nombre y firma:</div>${c.fotos&&c.fotos.length?`<p style="page-break-before:always"><b>Anexo: fotografías (${esc(o.folio)})</b></p>${c.fotos.map(u=>`<img src="${u}" alt="Foto">`).join('')}`:''}<script>setTimeout(()=>print(),700)<\/script></body></html>`);w.document.close()};
+ bindFoto('evA',async f=>{try{acuse=await comprimir(f,1600);toast('Foto lista. Ahora toca "Guardar acuse".')}catch(x){err(x)}});
+ q('#ev4').onclick=async()=>{if(necesita())return;const re=q('#evRe').value.trim();if(!re)return toast('Escribe quién lo recibió.');
+  try{let ruta=o.acuse_path;if(acuse){ruta=`${FR.id}/${o.id}-${Date.now()}.jpg`;const up=await SB.storage.from('acuses').upload(ruta,acuse,{contentType:'image/jpeg'});if(up.error)throw up.error}
+   const fe=q('#evFe').value?new Date(q('#evFe').value).toISOString():new Date().toISOString();await guarda({recibio:re,impreso_at:fe,acuse_path:ruta});toast('Acuse guardado.')}catch(x){err(x)}};
+ q('#ev5').onclick=async()=>{if(necesita())return;const t=q('#evRs').value.trim();try{await guarda({respuesta:t||null,respuesta_at:t?new Date().toISOString():null});toast('Respuesta guardada.')}catch(x){err(x)}};
+}
+async function verOficios(){const {data,error}=await SB.from('oficios').select('*').eq('fracc_id',FR.id).order('created_at',{ascending:false});if(error)return err(error);
+ const dias=d=>Math.floor((Date.now()-new Date(d))/864e5);const box=document.createElement('div');box.className='modal';
+ box.innerHTML=`<div class="mbox"><h3>Oficios enviados</h3><p class="para">Tu evidencia: qué se mandó, a quién, cuándo y quién lo recibió. Toca uno para completarlo.</p>${data.map(o=>`<button class="btn sm alt" data-ov="${o.id}" style="display:block;text-align:left;height:auto;padding:10px"><b>${esc(o.folio)}</b> · ${esc(o.area||'')}<br><small>${o.correo_at?'✉️✅':'✉️⬜'} ${o.impreso_at?'🖨️✅':'🖨️⬜'} ${o.respuesta_at?'💬 Respondieron':`⏳ ${dias(o.impreso_at||o.correo_at||o.created_at)} días sin respuesta`} · ${o.reportes.length} reporte(s)</small></button>`).join('')||'<p class="lead">Todavía no hay oficios.</p>'}<button class="btn sm ghost" id="ovX">Cerrar</button></div>`;
+ document.body.append(box);box.querySelector('#ovX').onclick=()=>box.remove();
+ box.onclick=async e=>{const id=e.target.closest('[data-ov]')?.dataset.ov;if(!id)return;const o=data.find(x=>x.id==id);box.remove();
+  const {data:A}=await SB.from('autoridades').select('*');const g=k=>(A||[]).find(a=>a.clave===k)||{};
+  const {data:R}=await SB.from('reportes').select('*').in('id',o.reportes);
+  envioModal({titulo:'Oficio '+o.folio,texto:o.texto,clave:o.clave,areaNom:o.area,dest:g(o.clave),cc:o.clave==='cfe'?null:g('presidencia'),reps:R||[],fotos:[]},o)}}
 async function oficiosDep(L,quien){
  const {data:A}=await SB.from('autoridades').select('*');const g=k=>(A||[]).find(a=>a.clave===k)||{};
  const nom=a=>a.nombre?(a.nombre+(a.confirmar?' (CONFIRMAR NOMBRE)':'')):'__________________ (CONFIRMAR NOMBRE)';
@@ -673,7 +721,8 @@ async function oficiosDep(L,quien){
   const rs=grupos[k].slice().sort((a,b)=>(PORD[a.prioridad]??2)-(PORD[b.prioridad]??2));const esCFE=k==='cfe',pres=esCFE?g('cfe'):g('presidencia'),area=esCFE?{}:g(k);
   const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
   const {data:FX}=await SB.from('reportes_fotos').select('reporte_id').in('reporte_id',rs.map(r=>r.id));const nf=r=>(r.foto_path?1:0)+(FX||[]).filter(x=>x.reporte_id===r.id).length;
-  const t=`ASUNTO: Solicitud de atención a ${rs.length} reportes vecinales – ${FR.nombre}
+  const t=`OFICIO No. (se asigna al tocar "1. Dar folio")
+ASUNTO: Solicitud de atención a ${rs.length} reportes vecinales – ${FR.nombre}
 
 San Francisco de Campeche, Camp., a ${hoy}.
 
@@ -685,12 +734,14 @@ P R E S E N T E
 
 Los vecinos de ${FR.nombre}, organizados en su Comité Vecinal provisional, contribuyentes cumplidos de este municipio, nos permitimos solicitar su intervención para atender los siguientes problemas, documentados con fotografía, ubicación y fecha. Los enlistamos de lo más urgente a lo menos urgente:
 
-${rs.map((r,i)=>`${i+1}. [${(r.prioridad||'Media').toUpperCase()}] Reporte No. ${r.id} – ${r.titulo}
+${rs.map((r,i)=>`${i+1}. [${(r.prioridad||'Media').toUpperCase()}] Folio ${r.folio||r.id} – ${r.titulo}
    Ubicación: ${r.lugar||'—'}${r.lat?`\n   Mapa: https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`:''}
    Fecha del reporte: ${new Date(r.created_at).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})}
    Descripción: ${r.texto||r.titulo}${nf(r)?`\n   Fotografías anexas: ${nf(r)}`:''}`).join('\n\n')}
 
-Solicitamos de manera especial la atención inmediata de los puntos marcados como URGENTE, por el riesgo que representan para las personas que transitan por la zona. Agradeceremos nos informe el número de folio y la fecha estimada de atención de cada punto.
+Solicitamos de manera especial la atención inmediata de los puntos marcados como URGENTE, por el riesgo que representan para las personas que transitan por la zona. Con fundamento en el artículo 8º de la Constitución Política de los Estados Unidos Mexicanos (derecho de petición), solicitamos respuesta por escrito, indicando su número de folio interno y la fecha estimada de atención.
+
+${LINEA_EV(null)}
 
 Sin otro particular, quedamos atentos.
 
@@ -704,7 +755,7 @@ Tel.: ____________________
 
 c.c.p. C. ${nom(g('presidencia'))}, Presidenta Municipal de Campeche. Para su conocimiento.
 c.c.p. Archivo del Comité Vecinal de ${FR.nombre}`;
-  docModal('Oficio: '+(N[k]||k),t,'Imprime, firma y entrégalo en la oficina; pide sello de recibido con fecha. Anexa las fotos impresas de cada reporte.')}}
+  envioModal({titulo:'Oficio: '+(N[k]||k),texto:t,clave:k,areaNom:esCFE?(pres.dependencia||'CFE'):(area.dependencia||area.cargo||N[k]),dest:esCFE?pres:area,cc:esCFE?null:g('presidencia'),reps:rs,fotos:[]})}}
 async function convenio(L){const {data:A}=await SB.from('autoridades').select('*');const g=k=>(A||[]).find(a=>a.clave===k)||{};const pres=g('presidencia'),srv=g('servicios');
  const nom=a=>a.nombre?(a.nombre+(a.confirmar?' (CONFIRMAR NOMBRE)':'')):'__________________ (CONFIRMAR NOMBRE)';const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
  const ab=L.filter(r=>r.estado!=='Resuelto'&&!['Postes y cables (CFE)','Predio limpio (muestra)','Animales sueltos'].includes(r.cat));
@@ -790,11 +841,13 @@ Tel.: ____________________`;
  q('#cpP').onclick=()=>{const w=window.open('','_blank');if(!w)return toast('Permite ventanas emergentes para imprimir.');w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Carta reporte ${r.id}</title><style>body{font:12pt/1.5 Arial,sans-serif;margin:2.5cm}pre{white-space:pre-wrap;font:inherit}</style></head><body><pre>${esc(q('#cpT').value)}</pre><script>setTimeout(()=>print(),600)<\/script></body></html>`);w.document.close()};
 }
 async function oficio(r,quien){
+ const {data:FX}=await SB.from('reportes_fotos').select('path').eq('reporte_id',r.id).order('created_at');const fotos=[r.foto_path,...(FX||[]).map(x=>x.path)].filter(Boolean).map(fotoRep);const foto=fotos.length;
  const {data:A}=await SB.from('autoridades').select('*');const g=k=>(A||[]).find(a=>a.clave===k)||{};const esCFE=AREA[r.cat]==='cfe';const pres=esCFE?g('cfe'):g('presidencia'),area=esCFE?{}:g(AREA[r.cat]||'servicios');
  const nom=a=>a.nombre?(a.nombre+(a.confirmar?' (CONFIRMAR NOMBRE)':'')):'__________________ (CONFIRMAR NOMBRE)';
  const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),fr=new Date(r.created_at).toLocaleString('es-MX',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
  const mapa=r.lat?`\nUbicación en mapa: https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`:'';
- const t=`ASUNTO: Solicitud de atención – ${r.titulo}
+ const t=`OFICIO No. (se asigna al tocar "1. Dar folio")
+ASUNTO: Solicitud de atención – ${r.titulo}
 
 San Francisco de Campeche, Camp., a ${hoy}.
 
@@ -806,7 +859,7 @@ P R E S E N T E
 
 Por medio del presente, los vecinos de ${FR.nombre}, a través de su Comité Vecinal provisional, nos permitimos solicitar de la manera más atenta su intervención para atender la siguiente situación:
 
-Reporte: No. ${r.id} – ${r.cat}
+Folio del reporte: ${r.folio||r.id} – ${r.cat}
 Ubicación: ${r.lugar||'—'}${mapa}
 Fecha del reporte: ${fr}
 Reportado por: ${quien}
@@ -814,7 +867,9 @@ Descripción: ${r.texto||r.titulo}
 
 ${PIDE[r.cat]||PIDE.Otro}
 
-${r.foto_path?(FX&&FX.length?'Se anexan fotografías del lugar.\n\n':'Se anexa fotografía del lugar.\n\n'):''}Agradeceremos nos informe el número de folio y la fecha estimada de atención.
+${r.foto_path?(FX&&FX.length?'Se anexan fotografías del lugar.\n\n':'Se anexa fotografía del lugar.\n\n'):''}Con fundamento en el artículo 8º de la Constitución Política de los Estados Unidos Mexicanos (derecho de petición), solicitamos respuesta por escrito, indicando su número de folio interno y la fecha estimada de atención.
+
+${LINEA_EV(null)}
 
 Sin otro particular, quedamos atentos.
 
@@ -828,16 +883,7 @@ Tel.: ____________________
 
 c.c.p. C. ${nom(g('presidencia'))}, Presidenta Municipal de Campeche. Para su conocimiento.
 c.c.p. Archivo del Comité Vecinal de ${FR.nombre}`;
- const {data:FX}=await SB.from('reportes_fotos').select('path').eq('reporte_id',r.id).order('created_at');const fotos=[r.foto_path,...(FX||[]).map(x=>x.path)].filter(Boolean).map(fotoRep);const foto=fotos.length;
- const box=document.createElement('div');box.className='modal';box.innerHTML=`<div class="mbox"><h3>Oficio del reporte No. ${r.id}</h3><p class="para">Revisa y corrige lo que diga CONFIRMAR antes de mandarlo. Puedes escribir directo aquí.</p>
- <textarea id="ofT" style="min-height:50vh;font-size:14px;line-height:1.45">${esc(t)}</textarea>
- <div class="vote"><button class="btn sm" id="ofP">Imprimir o guardar PDF</button><button class="btn sm alt" id="ofC">Copiar</button><a class="btn sm alt" id="ofW" href="#">Mandar por WhatsApp</a><button class="btn sm ghost" id="ofX">Cerrar</button></div></div>`;
- document.body.append(box);const q=x=>box.querySelector(x);
- q('#ofX').onclick=()=>box.remove();
- q('#ofC').onclick=async()=>{try{await navigator.clipboard.writeText(q('#ofT').value);toast('Oficio copiado.')}catch(x){toast('No se pudo copiar.')}};
- q('#ofW').onclick=e=>{e.preventDefault();location.href='https://wa.me/?text='+encodeURIComponent(q('#ofT').value)};
- q('#ofP').onclick=()=>{const w=window.open('','_blank');if(!w)return toast('Permite ventanas emergentes para imprimir.');
-  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Oficio reporte ${r.id}</title><style>body{font:12pt/1.5 Arial,sans-serif;margin:2.5cm;color:#000}pre{white-space:pre-wrap;font:inherit}img{max-width:100%;max-height:9cm;margin-top:1cm;border:1px solid #999}@media print{body{margin:2cm}}</style></head><body><pre>${esc(q('#ofT').value)}</pre>${foto?`<p><b>Anexo: fotografías del reporte No. ${r.id}</b></p>${fotos.map(u=>`<img src="${u}" alt="Foto">`).join('')}`:''}<script>setTimeout(()=>print(),600)<\/script></body></html>`);w.document.close()};
+ envioModal({titulo:'Oficio del reporte '+(r.folio||r.id),texto:t,clave:esCFE?'cfe':(AREA[r.cat]||'servicios'),areaNom:esCFE?(pres.dependencia||'CFE'):(area.dependencia||area.cargo||'Área correspondiente'),dest:esCFE?pres:area,cc:esCFE?null:g('presidencia'),reps:[r],fotos});
 }
 const fotoBtns=(id,txt)=>`<div class="fotobtns"><label class="btn sm">${txt||'Tomar foto'}<input type="file" accept="image/*" capture="environment" id="${id}Cam" class="hide"></label><label class="btn sm alt">Elegir de la galería<input type="file" accept="image/*" id="${id}Gal" class="hide"></label></div>`;
 function bindFoto(id,cb){[id+'Cam',id+'Gal'].forEach(k=>{const el=$(k);if(el)el.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)cb(f)}})}
@@ -925,10 +971,10 @@ async function dibEleccion(f,editable){
 const RCATS=['Alumbrado','Agua y drenaje','Basura y limpieza','Calles y banquetas','Accesibilidad','Postes y cables (CFE)','Lote baldío / maleza','Predio limpio (muestra)','Animales sueltos','Convivencia vecinal','Seguridad','Parques y áreas verdes','Otro'];
 const fotoRep=p=>SB.storage.from('reportes').getPublicUrl(p).data.publicUrl;
 const PORD={Urgente:0,Alta:1,Media:2,Baja:3};
-function dibReportes(L,extra){return L.slice().sort((a,b)=>(PORD[a.prioridad]??2)-(PORD[b.prioridad]??2)||new Date(b.created_at)-new Date(a.created_at)).map(r=>`<div class="card ${r.prioridad==='Urgente'?'pU':r.prioridad==='Alta'?'pA':''}"><div class="top"><span><span class="pri ${r.prioridad||'Media'}">${r.prioridad||'Media'}</span> <span class="cat">${esc(r.cat)}</span></span><span class="tag ${r.estado==='Resuelto'?'v':r.estado==='En atención'?'p':'g'}">${r.estado}</span></div><h3>${esc(r.titulo)}</h3>${r.texto?`<p>${esc(r.texto)}</p>`:''}
+function dibReportes(L,extra){return L.slice().sort((a,b)=>(PORD[a.prioridad]??2)-(PORD[b.prioridad]??2)||new Date(b.created_at)-new Date(a.created_at)).map(r=>`<div class="card ${r.prioridad==='Urgente'?'pU':r.prioridad==='Alta'?'pA':''}"><div class="top"><span><span class="pri ${r.prioridad||'Media'}">${r.prioridad||'Media'}</span> <span class="cat">${esc(r.cat)}</span></span><span class="tag ${r.estado==='Resuelto'?'v':r.estado==='En atención'?'p':'g'}">${r.estado}</span></div><h3>${esc(r.titulo)}</h3>${r.folio?`<p class="meta" style="margin:0">Folio <b>${esc(r.folio)}</b></p>`:''}${r.texto?`<p>${esc(r.texto)}</p>`:''}
  ${r.foto_path?`<img src="${fotoRep(r.foto_path)}" alt="Foto del reporte" loading="lazy" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0">`:''}
  <p class="meta">${esc(r.lugar||'')}${r.lugar?' · ':''}${new Date(r.created_at).toLocaleString('es-MX',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}${r.updated_at&&r.estado!=='Recibido'?' · Actualizado: '+new Date(r.updated_at).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}${r.lat?` · <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}">Ver en el mapa</a>`:''}</p>
- <p class="meta">${ori(r.vecino_id?'v':'c')} ${r.nombre_publico&&r.nombre_publico!=='Comité vecinal'?esc(r.nombre_publico):''}</p><div data-fx="${r.id}" style="display:flex;gap:6px;flex-wrap:wrap"></div><div class="hist" data-h="${r.id}"></div>${r.respuesta?`<p class="note" style="margin:6px 0 0">${ori(r.respuesta_de==='Autoridad'?'a':'c')} ${esc(r.respuesta)}</p>`:''}${extra?extra(r):''}</div>`).join('')||'<p class="lead">No hay reportes aquí.</p>'}
+ <p class="meta">${ori(r.vecino_id?'v':'c')} ${r.nombre_publico&&r.nombre_publico!=='Comité vecinal'?esc(r.nombre_publico):''}</p>${r.canalizado?`<p class="meta">${esc(r.canalizado)}</p>`:''}<div data-fx="${r.id}" style="display:flex;gap:6px;flex-wrap:wrap"></div><div class="hist" data-h="${r.id}"></div>${r.respuesta?`<p class="note" style="margin:6px 0 0">${ori(r.respuesta_de==='Autoridad'?'a':'c')} ${esc(r.respuesta)}</p>`:''}${extra?extra(r):''}</div>`).join('')||'<p class="lead">No hay reportes aquí.</p>'}
 async function dibTels(f,editable){const {data,error}=await SB.from('telefonos').select('*').eq('fracc_id',f.id).order('orden').order('id');if(error)return `<p class="warn">${esc(error.message)}</p>`;
  return data.map(t=>`<div class="per card" style="margin-bottom:8px"><p><b>${esc(t.nombre)}</b>${t.nota?`<small>${esc(t.nota)}</small>`:''}</p><span class="acts"><a class="btn" href="tel:${esc(t.telefono.replace(/[^\d+]/g,''))}">${esc(t.telefono)}</a>${editable?`<button class="btn sm ghost" data-td="${t.id}">Quitar</button>`:''}</span></div>`).join('')}
 const REGLAS=f=>`<h2>Reglas de Vecinos en Red</h2><p class="lead">Las reglas de ${esc(f.nombre)}. El comité las puede ajustar en asamblea.</p>
