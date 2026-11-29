@@ -128,6 +128,18 @@ async function rpc(n,a){const {data,error}=await SB.rpc(n,a);if(error)throw erro
 
 let FR=null, FRS=[], staff=null, tab='', mapSel=null;
 
+const VAPID='BMIbND95zqp1383FABO_nB7eS38Fseq6fyM_vVZBNfMdmmi7sR6R7ltWXvKZAUmcKUw38gIo6k8g8PsUNwQ9p7Q';
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const esIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent),instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+async function miSub(){try{const r=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(no,3000))]);return await r.pushManager.getSubscription()}catch(e){return null}}
+async function activarAvisos(){
+ if(esIOS()&&!instalada())return docModal('Avisos en iPhone','En iPhone los avisos solo funcionan si la app está en tu pantalla de inicio:\n\n1. Abre esta página en Safari.\n2. Toca el botón Compartir (el cuadrito con la flecha hacia arriba).\n3. Toca "Agregar a pantalla de inicio".\n4. Abre Vecinos en Red desde el ícono nuevo, entra con tu cuenta y toca otra vez "Recibir avisos".','Necesitas iOS 16.4 o más nuevo.');
+ if(!('serviceWorker' in navigator)||!('PushManager' in window))return toast('Este celular o navegador no permite avisos. Prueba con Chrome.');
+ const p=await Notification.requestPermission();if(p!=='granted')return toast('No diste permiso. Actívalo en la configuración del navegador → Notificaciones.');
+ try{const r=await navigator.serviceWorker.ready;let sub=await r.pushManager.getSubscription();if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  const j=sub.toJSON();const {error}=await SB.from('push_subs').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:staff.id});if(error)throw error;
+  r.showNotification('✅ Avisos activados',{body:'Aquí te llegarán las inscripciones y reportes nuevos, aunque tengas la app cerrada.',icon:'icono-192.png'});toast('Listo. Este celular recibirá los avisos.');resumenVoz()}catch(x){err(x)}}
+async function quitarAvisos(){const sub=await miSub();if(sub){await SB.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}toast('Este celular ya no recibirá avisos.');resumenVoz()}
 async function resumenVoz(){try{
  const K='vr_visto_'+FR.id,ult=LS.get(K)||'2000-01-01T00:00:00Z';
  const [p,rn,rr]=await Promise.all([
@@ -138,9 +150,9 @@ async function resumenVoz(){try{
  const partes=[];if(np)partes.push(pl(np,'persona espera que la valides','personas esperan que las valides'));if(nn)partes.push(pl(nn,'reporte nuevo desde tu última visita','reportes nuevos desde tu última visita'));if(nr)partes.push(pl(nr,'reporte sin atender','reportes sin atender'));
  LS.set(K,new Date().toISOString());
  const nombre=(staff.nombre||'').split(' ')[0];const txt=partes.length?`Hola ${nombre}. Tienes: ${partes.join('; ')}.`:`Hola ${nombre}. No hay nada pendiente. Todo al día.`;
- const voz=LS.get('vr_voz')!==false;let b=$('resV');if(!b){b=document.createElement('div');b.id='resV';b.className='wrap';app.parentNode.insertBefore(b,app)}
- b.innerHTML=`<div class="${partes.length?'warn':'note'}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><span style="flex:1 1 220px;font-size:17px">${partes.length?'🔔':'✅'} ${esc(txt)}</span>${oye(txt)}<label class="chk" style="font-size:14px"><input type="checkbox" id="vozOn"${voz?' checked':''}>Decírmelo en voz alta al abrir</label><button type="button" class="oye" id="resX">Cerrar</button></div>`;
- $('vozOn').onchange=e=>LS.set('vr_voz',e.target.checked);$('resX').onclick=()=>b.remove();
+ const voz=LS.get('vr_voz')!==false,suba=await miSub();let b=$('resV');if(!b){b=document.createElement('div');b.id='resV';b.className='wrap';app.parentNode.insertBefore(b,app)}
+ b.innerHTML=`<div class="${partes.length?'warn':'note'}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><span style="flex:1 1 220px;font-size:17px">${partes.length?'🔔':'✅'} ${esc(txt)}</span>${oye(txt)}<label class="chk" style="font-size:14px"><input type="checkbox" id="vozOn"${voz?' checked':''}>Decírmelo en voz alta al abrir</label>${suba?`<button type="button" class="oye" id="avOff">🔕 Quitar avisos de este celular</button>`:`<button type="button" class="btn sm" id="avOn">🔔 Recibir avisos en este celular</button>`}<button type="button" class="oye" id="resX">Cerrar</button></div>`;
+ $('vozOn').onchange=e=>LS.set('vr_voz',e.target.checked);if($('avOn'))$('avOn').onclick=activarAvisos;if($('avOff'))$('avOff').onclick=quitarAvisos;$('resX').onclick=()=>b.remove();
  if(voz&&partes.length){hablar(txt);const una=()=>{if(!speechSynthesis.speaking)hablar(txt);document.removeEventListener('pointerdown',una,true)};setTimeout(()=>{if(!speechSynthesis.speaking)document.addEventListener('pointerdown',una,true)},1200)}
 }catch(e){}}
 async function pendientes(){try{const {count}=await SB.from('vecinos').select('id',{count:'exact',head:true}).eq('fracc_id',FR.id).eq('estado','Pendiente');const a=document.querySelector('#tabs [data-k="padron"]');if(a)a.innerHTML='Padrón'+(count?` <span class="tag r">🔔 ${count}</span>`:'');return count||0}catch(e){return 0}}
