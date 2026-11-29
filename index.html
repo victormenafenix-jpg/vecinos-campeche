@@ -128,6 +128,21 @@ async function rpc(n,a){const {data,error}=await SB.rpc(n,a);if(error)throw erro
 
 let FR=null, FRS=[], staff=null, tab='', mapSel=null;
 
+async function resumenVoz(){try{
+ const K='vr_visto_'+FR.id,ult=LS.get(K)||'2000-01-01T00:00:00Z';
+ const [p,rn,rr]=await Promise.all([
+  SB.from('vecinos').select('id',{count:'exact',head:true}).eq('fracc_id',FR.id).eq('estado','Pendiente'),
+  SB.from('reportes').select('id',{count:'exact',head:true}).eq('fracc_id',FR.id).gt('created_at',ult),
+  SB.from('reportes').select('id',{count:'exact',head:true}).eq('fracc_id',FR.id).eq('estado','Recibido')]);
+ const np=p.count||0,nn=rn.count||0,nr=rr.count||0,pl=(n,a,b)=>n+' '+(n===1?a:b);
+ const partes=[];if(np)partes.push(pl(np,'persona espera que la valides','personas esperan que las valides'));if(nn)partes.push(pl(nn,'reporte nuevo desde tu última visita','reportes nuevos desde tu última visita'));if(nr)partes.push(pl(nr,'reporte sin atender','reportes sin atender'));
+ LS.set(K,new Date().toISOString());
+ const nombre=(staff.nombre||'').split(' ')[0];const txt=partes.length?`Hola ${nombre}. Tienes: ${partes.join('; ')}.`:`Hola ${nombre}. No hay nada pendiente. Todo al día.`;
+ const voz=LS.get('vr_voz')!==false;let b=$('resV');if(!b){b=document.createElement('div');b.id='resV';b.className='wrap';app.parentNode.insertBefore(b,app)}
+ b.innerHTML=`<div class="${partes.length?'warn':'note'}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><span style="flex:1 1 220px;font-size:17px">${partes.length?'🔔':'✅'} ${esc(txt)}</span>${oye(txt)}<label class="chk" style="font-size:14px"><input type="checkbox" id="vozOn"${voz?' checked':''}>Decírmelo en voz alta al abrir</label><button type="button" class="oye" id="resX">Cerrar</button></div>`;
+ $('vozOn').onchange=e=>LS.set('vr_voz',e.target.checked);$('resX').onclick=()=>b.remove();
+ if(voz&&partes.length){hablar(txt);const una=()=>{if(!speechSynthesis.speaking)hablar(txt);document.removeEventListener('pointerdown',una,true)};setTimeout(()=>{if(!speechSynthesis.speaking)document.addEventListener('pointerdown',una,true)},1200)}
+}catch(e){}}
 async function pendientes(){try{const {count}=await SB.from('vecinos').select('id',{count:'exact',head:true}).eq('fracc_id',FR.id).eq('estado','Pendiente');const a=document.querySelector('#tabs [data-k="padron"]');if(a)a.innerHTML='Padrón'+(count?` <span class="tag r">🔔 ${count}</span>`:'');return count||0}catch(e){return 0}}
 function setTabs(list){$('tabs').innerHTML=list.map(([k,t])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('');}
 function markTab(){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.k===tab))}
@@ -348,11 +363,11 @@ async function entrarStaff(){
  $('hUser').innerHTML=`${esc(p.nombre||p.email)} · <a href="#" id="salir">Salir</a> · <a href="#" id="cClave">Cambiar contraseña</a>`;
  $('salir').onclick=async e=>{e.preventDefault();await SB.auth.signOut();location.href=BASE};
  $('cClave').onclick=e=>{e.preventDefault();cambiarClave(false)};
- if($('frSel'))$('frSel').onchange=e=>{FR=FRS.find(f=>f.id===e.target.value);mapSel=null;$('hTit').textContent='Comité · '+FR.nombre;pendientes();route()};
+ if($('frSel'))$('frSel').onchange=e=>{FR=FRS.find(f=>f.id===e.target.value);mapSel=null;$('hTit').textContent='Comité · '+FR.nombre;pendientes();resumenVoz();route()};
  const t=[['padron','Padrón'],['mapa','Mapa y casas'],['consultas','Consultas'],['reportes','Reportes'],['avisos','Avisos'],['visitas','Visitas'],['apoyos','Apoyos'],['cumple','Cumpleaños'],['calles','Datos y links'],['eleccion','Elección 2027'],['reglas','Reglas']];
  if(p.rol==='admin')t.push(['admin','Administración']);
- setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=ST[k]);buscador();pendientes();
- try{SB.channel('nuevos').on('postgres_changes',{event:'INSERT',schema:'public',table:'vecinos'},ev=>{const v=ev.new||{};if(v.fracc_id&&v.fracc_id!==FR.id)return;toast('🔔 Nueva inscripción: '+(v.nombre||'un vecino')+'. Está en Padrón → Por validar.');pendientes();if(tab==='padron')route()}).subscribe()}catch(e){}
+ setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=ST[k]);buscador();pendientes();resumenVoz();
+ try{SB.channel('nuevos').on('postgres_changes',{event:'INSERT',schema:'public',table:'vecinos'},ev=>{const v=ev.new||{};if(v.fracc_id&&v.fracc_id!==FR.id)return;toast('🔔 Nueva inscripción: '+(v.nombre||'un vecino')+'. Está en Padrón → Por validar.');if(LS.get('vr_voz')!==false)hablar('Nueva inscripción de '+(v.nombre||'un vecino')+'. Espera que la valides.');pendientes();if(tab==='padron')route()}).subscribe()}catch(e){}
  if(!ROUTES[location.hash.slice(1)])location.hash='#padron';else route();
  (async()=>{try{const {data:PV}=await SB.from('reportes_privado').select('reporte_id,casa,reportes!inner(fracc_id,estado)').eq('reportes.fracc_id',FR.id);const C=(PV||[]).filter(p=>p.casa&&p.reportes.estado!=='Resuelto');if(!C.length)return;const V=await vecinosFR();const n=V.filter(v=>C.some(p=>normCasa(p.casa)===normCasa(v.calle+' '+v.numero))).length;if(n)toast(`Atención: ${n} ${n>1?'vecinos inscritos tienen':'vecino inscrito tiene'} un reporte abierto de su predio. Míralo en Padrón.`)}catch(x){}})();
 }
