@@ -21,7 +21,11 @@ header{background:#2b2f36;color:#fff}header p{margin:6px 0 0;opacity:.95}
 header .wrap{display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap}
 header a{color:#fff}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}.bar .wrap{padding:8px max(5vw,16px) 0}
-.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.busca{position:relative;margin:2px 0 4px}.busca input{padding-left:14px}
+#qRes{position:absolute;left:0;right:0;top:100%;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:20;max-height:60vh;overflow:auto;display:none}
+#qRes button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px;color:var(--ink);cursor:pointer;min-height:48px}
+#qRes button small{display:block;color:var(--mut)}
 .tabs a{flex:none;padding:10px 13px;min-height:44px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
 .tabs a.on{color:var(--ink);border-color:var(--sun)}
 .view{display:none}.view.on{display:block}
@@ -78,7 +82,7 @@ footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
   <div><h1 id="hTit">Vecinos en Red</h1><p id="hSub">Padrón, avisos y consultas del fraccionamiento.</p></div>
   <div id="hUser" class="hint" style="color:#fff"></div>
 </div></header>
-<div class="bar"><div class="wrap"><nav class="tabs" id="tabs"></nav></div></div>
+<div class="bar"><div class="wrap"><div class="busca hide" id="qBox"><input id="qBus" type="search" placeholder="¿Qué quieres hacer? Ej.: reportar un bache" aria-label="Buscar qué hacer" autocomplete="off"><div id="qRes"></div></div><nav class="tabs" id="tabs"></nav></div></div>
 
 <main class="band"><div class="wrap" id="app"><p class="lead">Cargando…</p></div></main>
 <div id="toast" role="alert"></div>
@@ -120,7 +124,38 @@ async function init(){
  publico();
 }
 window.addEventListener('hashchange',()=>{if(location.hash==='#comite'&&!staff){vistaLogin();return}route()});
-function route(){let h=location.hash.slice(1);if(!ROUTES[h])h=Object.keys(ROUTES)[0];if(!h)return;tab=h;markTab();ROUTES[h]()}
+function route(){let h=location.hash.slice(1);if(!ROUTES[h])h=Object.keys(ROUTES)[0];if(!h)return;tab=h;markTab();ROUTES[h]();
+ if(ABRIR){ABRIR=false;setTimeout(()=>{const d=app.querySelector('details');if(d){d.open=true;d.dispatchEvent(new Event('toggle'));d.scrollIntoView({behavior:'smooth'})}},350)}}
+let ABRIR=false;
+const ACC=[
+ ['Reportar un bache, luminaria, fuga o basura','reporte reportar bache luminaria lampara luz alumbrado fuga agua drenaje basura banqueta calle hoyo arbol','reportes',1],
+ ['Ver y atender reportes (cambiar estado)','reportes estado atender resuelto atencion respuesta','reportes'],
+ ['Inscribirme al padrón','inscribir inscripcion registrarme padron alta ine','inscribirme'],
+ ['Validar vecinos / ver INE / mandar su link','validar padron vecinos ine link whatsapp baja borrar','padron'],
+ ['Marcar una casa en el mapa / foto de fachada','mapa casa ubicacion marcar foto fachada notas gps','mapa'],
+ ['Votar en una consulta','votar voto consulta encuesta peticion firma','consultas'],
+ ['Crear una consulta o votación','crear consulta votacion encuesta peticion pregunta','consultas',1],
+ ['Publicar un aviso o evento','aviso evento publicar fiesta reunion asamblea venta fallecimiento rosario','avisos',1],
+ ['Ver avisos y confirmar asistencia','avisos eventos asistir confirmar','avisos'],
+ ['Pedir una visita (candidatos)','visita candidato diputado partido solicitar','visitas'],
+ ['Aprobar visitas de candidatos','aprobar visita candidato rechazar','visitas'],
+ ['Apoyos y donaciones','apoyo donacion dinero especie medicamento juguete cuenta','apoyos'],
+ ['Cumpleaños del mes','cumpleanos felicitar','cumple'],
+ ['Teléfonos de emergencia','emergencia telefono 911 policia ambulancia cfe luz agua bomberos','emerg'],
+ ['Diputados, quién me representa y dónde votar','diputado representante seccion distrito casilla donde votar','repres'],
+ ['Calles, link de inscripción, teléfonos y representantes','calles link compartir datos telefonos representantes seccion casilla centro','calles'],
+ ['Elección 2027: candidatos','eleccion candidatos 2027 gobernador coalicion independiente','eleccion'],
+ ['Dar de alta un validador / bitácora','validador alta cuenta administrador bitacora fraccionamiento nuevo','admin'],
+ ['Reglas: quién ve mis datos y cómo se vota','reglas privacidad datos','reglas']];
+const sinAc=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function buscador(){const box=$('qBox'),inp=$('qBus'),res=$('qRes');box.classList.remove('hide');
+ const pinta=()=>{const q=sinAc(inp.value.trim());if(!q){res.style.display='none';return}const ws=q.split(/\s+/);
+  const L=ACC.filter(a=>ROUTES[a[2]]).map(a=>{const h=sinAc(a[0]+' '+a[1]);return [a,ws.filter(w=>h.includes(w)).length]}).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).slice(0,6);
+  res.innerHTML=L.map(([a])=>`<button type="button" data-t="${a[2]}" data-o="${a[3]?1:''}">${esc(a[0])}<small>Ir a ${esc(($('tabs').querySelector(`[data-k="${a[2]}"]`)||{}).textContent||'')}</small></button>`).join('')||'<button type="button" disabled>No encontré eso. Prueba con otra palabra.</button>';res.style.display='block'};
+ inp.oninput=pinta;inp.onfocus=pinta;
+ res.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;res.style.display='none';inp.value='';inp.blur();ABRIR=!!b.dataset.o;if(location.hash==='#'+b.dataset.t)route();else location.hash='#'+b.dataset.t};
+ document.addEventListener('click',e=>{if(!box.contains(e.target))res.style.display='none'});
+}
 let ROUTES={},PRE=null;
 
 function vistaInicio(){
@@ -137,7 +172,7 @@ async function publico(){
  if(TOKEN){try{YO=await rpc('yo',{p_token:TOKEN})}catch(e){YO=null}if(!YO||YO.fracc!==FR.id){YO=null;TOKEN=null;toast('Tu link personal no es válido para este fraccionamiento.')}}
  if(YO)$('hUser').textContent=`Hola, ${YO.nombre.split(' ')[0]} · ${YO.casa}`;
  const t=YO?[['avisos','Avisos'],['reportes','Reportes'],['consultas','Consultas'],['apoyos','Apoyos'],['emerg','Emergencias'],['repres','Quién te representa'],['eleccion','Elección 2027'],['visitas','Visitas'],['reglas','Reglas']]:[['inscribirme','Inscribirme'],['avisos','Avisos'],['reportes','Reportes'],['emerg','Emergencias'],['repres','Quién te representa'],['eleccion','Elección 2027'],['visitas','Visitas'],['reglas','Reglas']];
- setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=PUB[k]);route();
+ setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=PUB[k]);buscador();route();
 }
 const PUB={
  inscribirme(){const pre=PRE;PRE=null;
@@ -274,7 +309,7 @@ async function entrarStaff(){
  if($('frSel'))$('frSel').onchange=e=>{FR=FRS.find(f=>f.id===e.target.value);mapSel=null;$('hTit').textContent='Comité · '+FR.nombre;route()};
  const t=[['padron','Padrón'],['mapa','Mapa y casas'],['consultas','Consultas'],['reportes','Reportes'],['avisos','Avisos'],['visitas','Visitas'],['apoyos','Apoyos'],['cumple','Cumpleaños'],['calles','Datos y links'],['eleccion','Elección 2027'],['reglas','Reglas']];
  if(p.rol==='admin')t.push(['admin','Administración']);
- setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=ST[k]);
+ setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=ST[k]);buscador();
  if(!ROUTES[location.hash.slice(1)])location.hash='#padron';else route();
 }
 function cambiarClave(obligado){
