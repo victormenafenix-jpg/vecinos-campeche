@@ -424,9 +424,11 @@ const ST={
   app.innerHTML=`<h2>Reportes</h2><p class="lead">Cambia el estado según avance: Recibido, En atención o Resuelto. La respuesta la ven todos los vecinos. "Hacer oficio" prepara la carta para el Ayuntamiento.</p><div id="rpTop"></div><details><summary>Hacer un reporte (comité)</summary>${FORM_REP()}</details><div class="chips" id="rpCh" style="margin-top:14px"></div><div id="rpL2">Cargando…</div>`;
   let est='Recibido',L=[],V=[];
   const draw=()=>{$('rpCh').innerHTML=['Recibido','En atención','Resuelto','Todos'].map(c=>`<button type="button" class="${c===est?'on':''}" data-e="${c}">${c} ${c==='Todos'?'':'('+L.filter(r=>r.estado===c).length+')'}</button>`).join('');
-   $('rpL2').innerHTML=dibReportes(L.filter(r=>est==='Todos'||r.estado===est),r=>{const v=V.find(x=>x.id===r.vecino_id);return `${v?`<p class="para">Reportó: ${esc(v.nombre)} · ${esc(v.calle+' '+v.numero)} · ${esc(v.tel)}${r.nombre_publico?'':' (no quiso mostrar su nombre)'}</p>`:''}<div class="vote"><select data-r="${r.id}" style="flex:1 1 150px;width:auto" aria-label="Estado">${['Recibido','En atención','Resuelto'].map(x=>`<option${x===r.estado?' selected':''}>${x}</option>`).join('')}</select><input data-rr="${r.id}" value="${esc(r.respuesta||'')}" maxlength="500" placeholder="Respuesta para los vecinos" style="flex:2 1 200px;width:auto"><button class="btn sm" data-g="${r.id}">Guardar</button><button class="btn sm alt" data-of="${r.id}">Hacer oficio</button><button class="btn sm ghost" data-x="${r.id}">Borrar</button></div>
+   $('rpL2').innerHTML=dibReportes(L.filter(r=>est==='Todos'||r.estado===est),r=>{const v=V.find(x=>x.id===r.vecino_id);return `${v?`<p class="para">Reportó: ${esc(v.nombre)} · ${esc(v.calle+' '+v.numero)} · ${esc(v.tel)}${r.nombre_publico?'':' (no quiso mostrar su nombre)'}</p>`:''}<div class="vote"><select data-r="${r.id}" style="flex:1 1 150px;width:auto" aria-label="Estado">${['Recibido','En atención','Resuelto'].map(x=>`<option${x===r.estado?' selected':''}>${x}</option>`).join('')}</select><input data-rr="${r.id}" value="${esc(r.respuesta||'')}" maxlength="500" placeholder="Respuesta para los vecinos" style="flex:2 1 200px;width:auto"><button class="btn sm" data-g="${r.id}">Guardar</button><button class="btn sm alt" data-of="${r.id}">Hacer oficio</button>${r.cat==='Lote baldío / maleza'?`<button class="btn sm alt" data-cp="${r.id}">Carta al propietario</button>`:''}<button class="btn sm ghost" data-x="${r.id}">Borrar</button></div>
+   <details style="margin-top:8px"><summary>Datos privados del comité</summary><div style="display:grid;gap:8px"><p class="para" style="margin:0">Solo lo ve el comité, nunca los vecinos.</p><label>Propietario<input data-pp="${r.id}" maxlength="200"></label><label>Cómo contactarlo<input data-pc="${r.id}" maxlength="200" placeholder="Teléfono, inmobiliaria…"></label><label>Notas<textarea data-pn="${r.id}" maxlength="1500"></textarea></label><button class="btn sm" data-pg="${r.id}">Guardar datos privados</button></div></details>
    <div class="vote">${fotoBtns('rf'+r.id,r.foto_path?'Agregar otra foto':'Agregar foto')}<button class="btn sm alt" data-ub="${r.id}">${r.lat?'Corregir ubicación: estoy aquí':'Poner ubicación: estoy aquí'}</button></div>`});
    cargarHist($('rpL2'),true);
+   SB.from('reportes_privado').select('*').then(({data})=>{(data||[]).forEach(p=>{const q=k=>$('rpL2').querySelector(`[data-${k}="${p.reporte_id}"]`);if(!q('pp'))return;q('pp').value=p.propietario||'';q('pc').value=p.contacto||'';q('pn').value=p.notas||''})});
    L.filter(r=>est==='Todos'||r.estado===est).forEach(r=>bindFoto('rf'+r.id,async f=>{try{const b=await taparFoto(f);toast('Subiendo foto…');const ruta=`${FR.id}/${r.id}-${Date.now()}.jpg`;const up=await SB.storage.from('reportes').upload(ruta,b,{contentType:'image/jpeg'});if(up.error)throw up.error;
     const u=r.foto_path?await SB.from('reportes_fotos').insert({reporte_id:r.id,path:ruta}):await SB.from('reportes').update({foto_path:ruta,updated_at:new Date().toISOString()}).eq('id',r.id);if(u.error)throw u.error;toast('Foto agregada.');load()}catch(x){if(x)err(x)}}))};
   const load=async()=>{const {data,error}=await SB.from('reportes').select('*').eq('fracc_id',FR.id).order('created_at',{ascending:false});if(error)throw error;L=data;V=await vecinosFR();draw();top()};
@@ -437,6 +439,8 @@ const ST={
    $('rpTop').innerHTML=t.length?`<div class="card"><h3>Vecinos que más reportan</h3>${t.map(([n,k])=>`<p class="meta" style="margin:4px 0"><b>${esc(n)}</b> · ${k} ${k>1?'reportes':'reporte'}</p>`).join('')}<p class="para">Para reconocer a quienes cuidan la colonia, vivan o no en esa calle.</p></div>`:''};
   $('rpL2').onclick=async e=>{const g=e.target.dataset.g,x=e.target.dataset.x,of=e.target.dataset.of;
    if(of){const r=L.find(y=>y.id==of);return oficio(r,quien(r))}
+   const pg=e.target.dataset.pg;if(pg){const q=k=>$('rpL2').querySelector(`[data-${k}="${pg}"]`);const {error}=await SB.from('reportes_privado').upsert({reporte_id:+pg,propietario:q('pp').value.trim()||null,contacto:q('pc').value.trim()||null,notas:q('pn').value.trim()||null,updated_at:new Date().toISOString()});if(error)return err(error);return toast('Datos privados guardados.')}
+   const cp=e.target.dataset.cp;if(cp){const r=L.find(y=>y.id==cp);return cartaProp(r)}
    const ub=e.target.dataset.ub;if(ub){if(!navigator.geolocation)return toast('Tu celular no permite ubicación.');toast('Buscando tu ubicación…');navigator.geolocation.getCurrentPosition(async p=>{const {error}=await SB.from('reportes').update({lat:p.coords.latitude,lng:p.coords.longitude}).eq('id',ub);if(error)return err(error);toast('Ubicación guardada.');load()},()=>toast('No se pudo. Activa la ubicación del celular.'),{enableHighAccuracy:true,timeout:15000});return}
    if(g){const {error}=await SB.from('reportes').update({estado:$('rpL2').querySelector(`[data-r="${g}"]`).value,respuesta:$('rpL2').querySelector(`[data-rr="${g}"]`).value.trim()||null,updated_at:new Date().toISOString()}).eq('id',g);if(error)return err(error);toast('Guardado.');load()}
    if(x&&await confirmar('¿Borrar este reporte? Hazlo solo si es falso u ofensivo.')){const r=L.find(y=>y.id==x);if(r.foto_path)await SB.storage.from('reportes').remove([r.foto_path]);const {error}=await SB.from('reportes').delete().eq('id',x);if(error)return err(error);load()}};
@@ -543,6 +547,43 @@ async function cargarHist(cont,editable){const ids=[...cont.querySelectorAll('[d
    d.querySelector(`[data-rg="${id}"]`).onclick=async()=>{try{let ruta=null;if(f){ruta=`${FR.id}/rev-${id}-${Date.now()}.jpg`;const up=await SB.storage.from('reportes').upload(ruta,f,{contentType:'image/jpeg'});if(up.error)throw up.error}
     const {error}=await SB.from('revisiones').insert({reporte_id:id,condicion:d.querySelector(`[data-rc="${id}"]`).value,nota:d.querySelector(`[data-rn="${id}"]`).value.trim()||null,foto_path:ruta,autor:staff.nombre||staff.email});if(error)throw error;toast('Revisión guardada.');cargarHist(cont,true)}catch(x){err(x)}}}
  })}
+async function cartaProp(r){
+ const {data:P}=await SB.from('reportes_privado').select('*').eq('reporte_id',r.id).maybeSingle();
+ const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
+ const t=`San Francisco de Campeche, Camp., a ${hoy}.
+
+${P&&P.propietario?'C. '+P.propietario.replace(/\s*\(.*\)\s*$/,''):'PROPIETARIO(A) DEL PREDIO'}
+Predio ubicado en ${r.lugar||'—'}
+P R E S E N T E
+
+Estimado(a) vecino(a):
+
+Le saludamos de parte de los vecinos de ${FR.nombre}, organizados en su Comité Vecinal provisional. Nos dirigimos a usted con todo respeto como propietario(a) del predio ubicado en ${r.lugar||'—'}.
+
+Queremos comentarle que el terreno tiene maleza alta y árboles crecidos que invaden la banqueta, lo que obliga a las personas a caminar por la calle y favorece la presencia de basura, animales y fauna nociva. ${r.texto&&/Catastro/.test(r.texto)?'Sabemos que la Dirección de Catastro ya le hizo llegar una notificación sobre este tema.':''}
+
+Le pedimos amablemente que nos ayude con la limpieza y el desmonte del predio y de su banqueta. Si necesita apoyo para encontrar quién realice el trabajo, con gusto le compartimos contactos de la zona.
+
+Nos encantaría platicar con usted y encontrar juntos una solución. Puede comunicarse con nosotros al teléfono que aparece abajo.
+
+Agradecemos de antemano su atención y su disposición.
+
+A T E N T A M E N T E
+
+
+______________________________
+${staff.nombre||staff.email}
+Comité Vecinal provisional de ${FR.nombre}
+Tel.: ____________________`;
+ const box=document.createElement('div');box.className='modal';box.innerHTML=`<div class="mbox"><h3>Carta al propietario (reporte No. ${r.id})</h3><p class="para">Es una carta amable, de vecino a vecino. Puedes mandarla por la inmobiliaria o entregarla en Catastro para que se la hagan llegar. ${P&&P.contacto?'Contacto guardado: '+esc(P.contacto):''}</p>
+ <textarea id="cpT" style="min-height:50vh;font-size:14px;line-height:1.45">${esc(t)}</textarea>
+ <div class="vote"><button class="btn sm" id="cpP">Imprimir o guardar PDF</button><button class="btn sm alt" id="cpC">Copiar</button><a class="btn sm alt" id="cpW" href="#">Mandar por WhatsApp</a><button class="btn sm ghost" id="cpX">Cerrar</button></div></div>`;
+ document.body.append(box);const q=x=>box.querySelector(x);
+ q('#cpX').onclick=()=>box.remove();
+ q('#cpC').onclick=async()=>{try{await navigator.clipboard.writeText(q('#cpT').value);toast('Carta copiada.')}catch(x){toast('No se pudo copiar.')}};
+ q('#cpW').onclick=e=>{e.preventDefault();const tel=P&&P.contacto&&(P.contacto.match(/(\d[\d\s]{8,}\d)/)||[])[1];location.href='https://wa.me/'+(tel?telMX(tel):'')+'?text='+encodeURIComponent(q('#cpT').value)};
+ q('#cpP').onclick=()=>{const w=window.open('','_blank');if(!w)return toast('Permite ventanas emergentes para imprimir.');w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Carta reporte ${r.id}</title><style>body{font:12pt/1.5 Arial,sans-serif;margin:2.5cm}pre{white-space:pre-wrap;font:inherit}</style></head><body><pre>${esc(q('#cpT').value)}</pre><script>setTimeout(()=>print(),600)<\/script></body></html>`);w.document.close()};
+}
 async function oficio(r,quien){
  const {data:A}=await SB.from('autoridades').select('*');const g=k=>(A||[]).find(a=>a.clave===k)||{};const esCFE=AREA[r.cat]==='cfe';const pres=esCFE?g('cfe'):g('presidencia'),area=esCFE?{}:g(AREA[r.cat]||'servicios');
  const nom=a=>a.nombre?(a.nombre+(a.confirmar?' (CONFIRMAR NOMBRE)':'')):'__________________ (CONFIRMAR NOMBRE)';
