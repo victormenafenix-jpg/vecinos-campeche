@@ -312,6 +312,7 @@ async function entrarStaff(){
  if(p.rol==='admin')t.push(['admin','Administración']);
  setTabs(t);ROUTES={};t.forEach(([k])=>ROUTES[k]=ST[k]);buscador();
  if(!ROUTES[location.hash.slice(1)])location.hash='#padron';else route();
+ (async()=>{try{const {data:PV}=await SB.from('reportes_privado').select('reporte_id,casa,reportes!inner(fracc_id,estado)').eq('reportes.fracc_id',FR.id);const C=(PV||[]).filter(p=>p.casa&&p.reportes.estado!=='Resuelto');if(!C.length)return;const V=await vecinosFR();const n=V.filter(v=>C.some(p=>normCasa(p.casa)===normCasa(v.calle+' '+v.numero))).length;if(n)toast(`Atención: ${n} ${n>1?'vecinos inscritos tienen':'vecino inscrito tiene'} un reporte abierto de su predio. Míralo en Padrón.`)}catch(x){}})();
 }
 function cambiarClave(obligado){
  app.innerHTML=`<form id="fCl" style="max-width:420px"><h2>${obligado?'Pon tu contraseña nueva':'Cambiar contraseña'}</h2><p class="lead">${obligado?'Es tu primera vez: cambia la contraseña temporal por una tuya.':''} Mínimo 8 caracteres.</p><label>Contraseña nueva<input id="c1" type="password" minlength="8" required autocomplete="new-password"></label><label>Repítela<input id="c2" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn">Guardar</button><p class="msg err" id="cM"></p></form>`;
@@ -350,13 +351,15 @@ function confirmar(t){return new Promise(r=>{const d=document.createElement('div
 const ST={
  async padron(){
   app.innerHTML=`<h2>Padrón de ${esc(FR.nombre)}</h2><p class="lead">Solo lo ve el comité. Validar: confirmas con la INE que la persona vive ahí. Borrar INE: solo si el vecino lo pide. Mandar su link: le llega por WhatsApp su link personal para votar.</p>
-  <div class="stats" id="pS"></div><div class="tools"><input id="pB" placeholder="Buscar nombre o número" aria-label="Buscar"><select id="pE" aria-label="Estado"><option value="">Todos</option><option>Pendiente</option><option>Validado</option></select></div><div id="pL">Cargando…</div>
+  <div id="pAl"></div><div class="stats" id="pS"></div><div class="tools"><input id="pB" placeholder="Buscar nombre o número" aria-label="Buscar"><select id="pE" aria-label="Estado"><option value="">Todos</option><option>Pendiente</option><option>Validado</option></select></div><div id="pL">Cargando…</div>
   <button class="btn ghost" id="pCp">Copiar lista para Excel</button><p class="para">Copia el padrón (sin INE ni datos de salud) para pegarlo en Excel.</p>`;
   let L=[];const draw=()=>{const q=$('pB').value.toLowerCase(),e=$('pE').value,c=new Set(L.map(v=>v.calle+' '+v.numero));
    $('pS').innerHTML=`<div class="stat"><b>${c.size}</b><span>casas</span></div><div class="stat"><b>${L.length}</b><span>vecinos</span></div><div class="stat"><b>${L.filter(v=>v.estado==='Validado').length}</b><span>validados</span></div>`;
    const g={};L.filter(v=>(!e||v.estado===e)&&(!q||(v.nombre+' '+v.numero).toLowerCase().includes(q))).forEach(v=>(g[v.calle+' '+v.numero]??=[]).push(v));
-   $('pL').innerHTML=Object.keys(g).map(k=>`<div class="casa"><h3>${esc(k)}<span>${g[k].length} ${g[k].length>1?'personas':'persona'}</span></h3>${g[k].map(filaVecino).join('')}</div>`).join('')||'<p class="lead">Todavía no hay inscripciones. Comparte el link de inscripción desde "Calles y links".</p>'};
-  const load=async()=>{L=await vecinosFR();draw()};
+   $('pL').innerHTML=Object.keys(g).map(k=>`<div class="casa"><h3>${esc(k)}${ALR[normCasa(k)]?` <span class="tag r">Reporte ${ALR[normCasa(k)].map(p=>'No. '+p.reporte_id).join(', ')}</span>`:''}<span>${g[k].length} ${g[k].length>1?'personas':'persona'}</span></h3>${g[k].map(filaVecino).join('')}</div>`).join('')||'<p class="lead">Todavía no hay inscripciones. Comparte el link de inscripción desde "Calles y links".</p>'};
+  let ALR={};
+  const load=async()=>{L=await vecinosFR();const {data:PV}=await SB.from('reportes_privado').select('reporte_id,casa,reportes!inner(fracc_id,estado)').eq('reportes.fracc_id',FR.id);ALR={};(PV||[]).filter(p=>p.casa&&p.reportes.estado!=='Resuelto').forEach(p=>{(ALR[normCasa(p.casa)]??=[]).push(p)});draw();
+   const hits=L.filter(v=>ALR[normCasa(v.calle+' '+v.numero)]);$('pAl').innerHTML=hits.length?`<div class="warn"><b>Atención:</b> ${hits.map(v=>`${esc(v.nombre)} (${esc(v.calle+' '+v.numero)}) tiene reporte abierto de su predio: ${ALR[normCasa(v.calle+' '+v.numero)].map(p=>'No. '+p.reporte_id).join(', ')}`).join('<br>')}. Puedes contactarlo por WhatsApp con mucho respeto.</div>`:''};
   $('pB').oninput=draw;$('pE').onchange=draw;
   $('pL').onclick=e=>{const b=e.target.closest('[data-a]');if(b)accionVecino(b.dataset.a,b.dataset.id,L,load)};
   $('pCp').onclick=async()=>{const t=['Calle\tNúmero\tNombre\tWhatsApp\tTipo\tEstado\tRepresentante',...L.map(v=>[v.calle,v.numero,v.nombre,v.tel,v.tipo,v.estado,v.rep_nombre||''].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);toast('Lista copiada.')}catch(x){toast('No se pudo copiar en este navegador.')}};
@@ -421,26 +424,28 @@ const ST={
   load().catch(err);
  },
  async reportes(){
-  app.innerHTML=`<h2>Reportes</h2><p class="lead">Cambia el estado según avance: Recibido, En atención o Resuelto. La respuesta la ven todos los vecinos. "Hacer oficio" prepara la carta para el Ayuntamiento.</p><div id="rpTop"></div><details><summary>Hacer un reporte (comité)</summary>${FORM_REP()}</details><div class="chips" id="rpCh" style="margin-top:14px"></div><div id="rpL2">Cargando…</div>`;
+  app.innerHTML=`<h2>Reportes</h2><p class="lead">Cambia el estado según avance: Recibido, En atención o Resuelto. La respuesta la ven todos los vecinos. "Hacer oficio" prepara la carta para el Ayuntamiento.</p><div class="vote" style="margin-bottom:10px"><button class="btn sm alt" id="rpConv">Propuesta de convenio con el Ayuntamiento</button></div><div id="rpTop"></div><details><summary>Hacer un reporte (comité)</summary>${FORM_REP()}</details><div class="chips" id="rpCh" style="margin-top:14px"></div><div id="rpL2">Cargando…</div>`;
   let est='Recibido',L=[],V=[];
   const draw=()=>{$('rpCh').innerHTML=['Recibido','En atención','Resuelto','Todos'].map(c=>`<button type="button" class="${c===est?'on':''}" data-e="${c}">${c} ${c==='Todos'?'':'('+L.filter(r=>r.estado===c).length+')'}</button>`).join('');
-   $('rpL2').innerHTML=dibReportes(L.filter(r=>est==='Todos'||r.estado===est),r=>{const v=V.find(x=>x.id===r.vecino_id);return `${v?`<p class="para">Reportó: ${esc(v.nombre)} · ${esc(v.calle+' '+v.numero)} · ${esc(v.tel)}${r.nombre_publico?'':' (no quiso mostrar su nombre)'}</p>`:''}<div class="vote"><select data-r="${r.id}" style="flex:1 1 150px;width:auto" aria-label="Estado">${['Recibido','En atención','Resuelto'].map(x=>`<option${x===r.estado?' selected':''}>${x}</option>`).join('')}</select><input data-rr="${r.id}" value="${esc(r.respuesta||'')}" maxlength="500" placeholder="Respuesta para los vecinos" style="flex:2 1 200px;width:auto"><button class="btn sm" data-g="${r.id}">Guardar</button><button class="btn sm alt" data-of="${r.id}">Hacer oficio</button>${r.cat==='Lote baldío / maleza'?`<button class="btn sm alt" data-cp="${r.id}">Carta al propietario</button>`:''}<button class="btn sm ghost" data-x="${r.id}">Borrar</button></div>
-   <details style="margin-top:8px"><summary>Datos privados del comité</summary><div style="display:grid;gap:8px"><p class="para" style="margin:0">Solo lo ve el comité, nunca los vecinos.</p><label>Propietario<input data-pp="${r.id}" maxlength="200"></label><label>Cómo contactarlo<input data-pc="${r.id}" maxlength="200" placeholder="Teléfono, inmobiliaria…"></label><label>Notas<textarea data-pn="${r.id}" maxlength="1500"></textarea></label><button class="btn sm" data-pg="${r.id}">Guardar datos privados</button></div></details>
+   $('rpL2').innerHTML=dibReportes(L.filter(r=>est==='Todos'||r.estado===est),r=>{const v=V.find(x=>x.id===r.vecino_id);return `${v?`<p class="para">Reportó: ${esc(v.nombre)} · ${esc(v.calle+' '+v.numero)} · ${esc(v.tel)}${r.nombre_publico?'':' (no quiso mostrar su nombre)'}</p>`:''}<div class="vote"><select data-r="${r.id}" style="flex:1 1 150px;width:auto" aria-label="Estado">${['Recibido','En atención','Resuelto'].map(x=>`<option${x===r.estado?' selected':''}>${x}</option>`).join('')}</select><input data-rr="${r.id}" value="${esc(r.respuesta||'')}" maxlength="500" placeholder="Respuesta para los vecinos" style="flex:2 1 200px;width:auto"><button class="btn sm" data-g="${r.id}">Guardar</button><button class="btn sm alt" data-of="${r.id}">Hacer oficio</button>${r.cat==='Lote baldío / maleza'?`<button class="btn sm alt" data-cp="${r.id}">Carta al propietario</button><button class="btn sm alt" data-au="${r.id}">Autorización de limpieza</button>`:''}<button class="btn sm ghost" data-x="${r.id}">Borrar</button></div>
+   <details style="margin-top:8px"><summary>Datos privados del comité</summary><div style="display:grid;gap:8px"><p class="para" style="margin:0">Solo lo ve el comité, nunca los vecinos.</p><label>Casa o predio del propietario <small>(calle y número, ej. Calle Temporal 16)</small><input data-pk="${r.id}" maxlength="100"></label><label>Propietario<input data-pp="${r.id}" maxlength="200"></label><label>Cómo contactarlo<input data-pc="${r.id}" maxlength="200" placeholder="Teléfono, inmobiliaria…"></label><label>Notas<textarea data-pn="${r.id}" maxlength="1500"></textarea></label><button class="btn sm" data-pg="${r.id}">Guardar datos privados</button></div></details>
    <div class="vote">${fotoBtns('rf'+r.id,r.foto_path?'Agregar otra foto':'Agregar foto')}<button class="btn sm alt" data-ub="${r.id}">${r.lat?'Corregir ubicación: estoy aquí':'Poner ubicación: estoy aquí'}</button></div>`});
    cargarHist($('rpL2'),true);
-   SB.from('reportes_privado').select('*').then(({data})=>{(data||[]).forEach(p=>{const q=k=>$('rpL2').querySelector(`[data-${k}="${p.reporte_id}"]`);if(!q('pp'))return;q('pp').value=p.propietario||'';q('pc').value=p.contacto||'';q('pn').value=p.notas||''})});
+   SB.from('reportes_privado').select('*').then(({data})=>{(data||[]).forEach(p=>{const q=k=>$('rpL2').querySelector(`[data-${k}="${p.reporte_id}"]`);if(!q('pp'))return;q('pp').value=p.propietario||'';q('pk').value=p.casa||'';q('pc').value=p.contacto||'';q('pn').value=p.notas||''})});
    L.filter(r=>est==='Todos'||r.estado===est).forEach(r=>bindFoto('rf'+r.id,async f=>{try{const b=await taparFoto(f);toast('Subiendo foto…');const ruta=`${FR.id}/${r.id}-${Date.now()}.jpg`;const up=await SB.storage.from('reportes').upload(ruta,b,{contentType:'image/jpeg'});if(up.error)throw up.error;
     const u=r.foto_path?await SB.from('reportes_fotos').insert({reporte_id:r.id,path:ruta}):await SB.from('reportes').update({foto_path:ruta,updated_at:new Date().toISOString()}).eq('id',r.id);if(u.error)throw u.error;toast('Foto agregada.');load()}catch(x){if(x)err(x)}}))};
   const load=async()=>{const {data,error}=await SB.from('reportes').select('*').eq('fracc_id',FR.id).order('created_at',{ascending:false});if(error)throw error;L=data;V=await vecinosFR();draw();top()};
   let abierto=false;app.querySelector('details').addEventListener('toggle',e=>{if(e.target.open&&!abierto){abierto=true;bindFormReporte(async(d,foto)=>{if(!d.titulo)throw new Error('Escribe qué pasa.');const {data,error}=await SB.from('reportes').insert({fracc_id:FR.id,cat:d.cat,titulo:d.titulo,texto:d.texto||null,lugar:d.lugar||null,lat:d.lat||null,lng:d.lng||null,nombre_publico:d.mostrar?(staff.nombre||staff.email):null}).select('id').single();if(error)throw error;await subirFotoRep(data.id,foto);est='Recibido';load()})}});
   $('rpCh').onclick=e=>{if(e.target.dataset.e){est=e.target.dataset.e;draw()}};
+  $('rpConv').onclick=()=>convenio(L);
   const quien=r=>r.nombre_publico||((V.find(v=>v.id===r.vecino_id)||{}).nombre)||'Comité';
   const top=()=>{const c={};L.forEach(r=>{const n=quien(r);c[n]=(c[n]||0)+1});const t=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5);
    $('rpTop').innerHTML=t.length?`<div class="card"><h3>Vecinos que más reportan</h3>${t.map(([n,k])=>`<p class="meta" style="margin:4px 0"><b>${esc(n)}</b> · ${k} ${k>1?'reportes':'reporte'}</p>`).join('')}<p class="para">Para reconocer a quienes cuidan la colonia, vivan o no en esa calle.</p></div>`:''};
   $('rpL2').onclick=async e=>{const g=e.target.dataset.g,x=e.target.dataset.x,of=e.target.dataset.of;
    if(of){const r=L.find(y=>y.id==of);return oficio(r,quien(r))}
-   const pg=e.target.dataset.pg;if(pg){const q=k=>$('rpL2').querySelector(`[data-${k}="${pg}"]`);const {error}=await SB.from('reportes_privado').upsert({reporte_id:+pg,propietario:q('pp').value.trim()||null,contacto:q('pc').value.trim()||null,notas:q('pn').value.trim()||null,updated_at:new Date().toISOString()});if(error)return err(error);return toast('Datos privados guardados.')}
+   const pg=e.target.dataset.pg;if(pg){const q=k=>$('rpL2').querySelector(`[data-${k}="${pg}"]`);const {error}=await SB.from('reportes_privado').upsert({reporte_id:+pg,casa:q('pk').value.trim()||null,propietario:q('pp').value.trim()||null,contacto:q('pc').value.trim()||null,notas:q('pn').value.trim()||null,updated_at:new Date().toISOString()});if(error)return err(error);return toast('Datos privados guardados.')}
    const cp=e.target.dataset.cp;if(cp){const r=L.find(y=>y.id==cp);return cartaProp(r)}
+   const au=e.target.dataset.au;if(au){const r=L.find(y=>y.id==au);return autorizacion(r)}
    const ub=e.target.dataset.ub;if(ub){if(!navigator.geolocation)return toast('Tu celular no permite ubicación.');toast('Buscando tu ubicación…');navigator.geolocation.getCurrentPosition(async p=>{const {error}=await SB.from('reportes').update({lat:p.coords.latitude,lng:p.coords.longitude}).eq('id',ub);if(error)return err(error);toast('Ubicación guardada.');load()},()=>toast('No se pudo. Activa la ubicación del celular.'),{enableHighAccuracy:true,timeout:15000});return}
    if(g){const {error}=await SB.from('reportes').update({estado:$('rpL2').querySelector(`[data-r="${g}"]`).value,respuesta:$('rpL2').querySelector(`[data-rr="${g}"]`).value.trim()||null,updated_at:new Date().toISOString()}).eq('id',g);if(error)return err(error);toast('Guardado.');load()}
    if(x&&await confirmar('¿Borrar este reporte? Hazlo solo si es falso u ofensivo.')){const r=L.find(y=>y.id==x);if(r.foto_path)await SB.storage.from('reportes').remove([r.foto_path]);const {error}=await SB.from('reportes').delete().eq('id',x);if(error)return err(error);load()}};
@@ -526,6 +531,7 @@ const ST={
 };
 
 /* ---------- dibujos compartidos ---------- */
+const normCasa=t=>sinAc(String(t||'')).replace(/\b(calle|av|avenida|no|num|numero)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
 const AREA={'Animales sueltos':'animal','Accesibilidad':'servicios','Postes y cables (CFE)':'cfe','Predio limpio (muestra)':'catastro','Alumbrado':'servicios','Calles y banquetas':'servicios','Basura y limpieza':'servicios','Parques y áreas verdes':'servicios','Lote baldío / maleza':'catastro','Agua y drenaje':'smapac','Seguridad':'servicios','Otro':'servicios'};
 const PIDE={'Animales sueltos':'Solicitamos que el área de control y bienestar animal revise el caso y valore el rescate, la esterilización y la adopción responsable de los animales, para proteger tanto a los vecinos como a los propios animales.',
  'Accesibilidad':'Solicitamos que la rampa se rehaga con la longitud y pendiente adecuadas, sin escalón, para que puedan usarla personas en silla de ruedas, adultos mayores y carriolas, conforme a las normas de accesibilidad.',
@@ -547,6 +553,87 @@ async function cargarHist(cont,editable){const ids=[...cont.querySelectorAll('[d
    d.querySelector(`[data-rg="${id}"]`).onclick=async()=>{try{let ruta=null;if(f){ruta=`${FR.id}/rev-${id}-${Date.now()}.jpg`;const up=await SB.storage.from('reportes').upload(ruta,f,{contentType:'image/jpeg'});if(up.error)throw up.error}
     const {error}=await SB.from('revisiones').insert({reporte_id:id,condicion:d.querySelector(`[data-rc="${id}"]`).value,nota:d.querySelector(`[data-rn="${id}"]`).value.trim()||null,foto_path:ruta,autor:staff.nombre||staff.email});if(error)throw error;toast('Revisión guardada.');cargarHist(cont,true)}catch(x){err(x)}}}
  })}
+function docModal(titulo,texto,nota,wa){const box=document.createElement('div');box.className='modal';box.innerHTML=`<div class="mbox"><h3>${esc(titulo)}</h3><p class="para">${nota||'Revisa y corrige lo que haga falta antes de mandarlo.'}</p>
+ <textarea id="dT" style="min-height:50vh;font-size:14px;line-height:1.45">${esc(texto)}</textarea>
+ <div class="vote"><button class="btn sm" id="dP">Imprimir o guardar PDF</button><button class="btn sm alt" id="dC">Copiar</button><a class="btn sm alt" id="dW" href="#">Mandar por WhatsApp</a><button class="btn sm ghost" id="dX">Cerrar</button></div></div>`;
+ document.body.append(box);const q=x=>box.querySelector(x);q('#dX').onclick=()=>box.remove();
+ q('#dC').onclick=async()=>{try{await navigator.clipboard.writeText(q('#dT').value);toast('Copiado.')}catch(x){toast('No se pudo copiar.')}};
+ q('#dW').onclick=e=>{e.preventDefault();location.href='https://wa.me/'+(wa||'')+'?text='+encodeURIComponent(q('#dT').value)};
+ q('#dP').onclick=()=>{const w=window.open('','_blank');if(!w)return toast('Permite ventanas emergentes para imprimir.');w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>body{font:12pt/1.5 Arial,sans-serif;margin:2.5cm}pre{white-space:pre-wrap;font:inherit}</style></head><body><pre>${esc(q('#dT').value)}</pre><script>setTimeout(()=>print(),600)<\/script></body></html>`);w.document.close()}}
+async function autorizacion(r){const {data:P}=await SB.from('reportes_privado').select('*').eq('reporte_id',r.id).maybeSingle();const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
+ const prop=P&&P.propietario?P.propietario.replace(/\s*\(.*\)\s*$/,''):'________________________________';
+ const exp=r.texto&&r.texto.match(/expediente\s+([\w\/-]+)/i);
+ docModal('Autorización de limpieza (reporte '+r.id+')',`AUTORIZACIÓN PARA LIMPIEZA Y DESMONTE DE PREDIO
+
+San Francisco de Campeche, Camp., a ${hoy}.
+
+Quien suscribe, C. ${prop}, en mi carácter de propietario(a) del predio ubicado en ${(P&&P.casa)||r.lugar||'________________'}, ${FR.nombre}, San Francisco de Campeche, con cuenta predial No. __________,
+
+AUTORIZO al Comité Vecinal provisional de ${FR.nombre}, representado por el C. ${staff.nombre||staff.email}, y/o a la(s) persona(s) que este contrate, para ingresar a dicho predio con el único fin de realizar trabajos de limpieza, desmonte y retiro de basura y maleza, incluyendo la banqueta frente al predio.
+
+Condiciones:
+1. Fecha(s) de los trabajos: ______________________.
+2. Costo total acordado: $______________ (______________________ pesos 00/100 M.N.), que cubriré de la siguiente forma: ______________________.
+3. Los trabajos se limitan a limpieza y desmonte. No se podrá construir, cercar, retirar árboles grandes ni modificar el predio sin mi autorización por escrito.
+4. El Comité entregará fotografías del antes y el después, y el recibo de pago de quien realizó el trabajo.
+5. Esta autorización es válida únicamente para los trabajos y fechas aquí señalados.
+
+Con estas fotografías y el recibo podré acreditar ante la Dirección de Catastro del H. Ayuntamiento de Campeche el cumplimiento de la limpieza del predio${exp?' (expediente '+exp[1]+')':''}.
+
+
+_____________________________            _____________________________
+Propietario(a)                           ${staff.nombre||staff.email}
+INE: ________________                    Comité Vecinal provisional
+                                         Tel.: __________________
+
+Testigo: _____________________________   Testigo: _____________________________`,'Pídele copia de su INE. Hagan dos ejemplares firmados: uno para el propietario y otro para el comité.')}
+async function convenio(L){const {data:A}=await SB.from('autoridades').select('*');const g=k=>(A||[]).find(a=>a.clave===k)||{};const pres=g('presidencia'),srv=g('servicios');
+ const nom=a=>a.nombre?(a.nombre+(a.confirmar?' (CONFIRMAR NOMBRE)':'')):'__________________ (CONFIRMAR NOMBRE)';const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
+ const ab=L.filter(r=>r.estado!=='Resuelto'&&!['Postes y cables (CFE)','Predio limpio (muestra)','Animales sueltos'].includes(r.cat));
+ docModal('Propuesta de convenio de colaboración',`ASUNTO: Propuesta de convenio de colaboración vecinal para el mejoramiento de ${FR.nombre}
+
+San Francisco de Campeche, Camp., a ${hoy}.
+
+C. ${nom(pres).toUpperCase()}
+${(pres.cargo||'Presidenta Municipal').toUpperCase()} DEL H. AYUNTAMIENTO DE CAMPECHE
+P R E S E N T E
+
+AT'N: ${srv.cargo||'Dirección de Servicios Públicos'}
+C. ${nom(srv)}
+
+Los vecinos de ${FR.nombre}, organizados en su Comité Vecinal provisional, contribuyentes cumplidos de este municipio, nos dirigimos a usted para proponerle un convenio de colaboración entre el H. Ayuntamiento y los vecinos, con el fin de mejorar las banquetas, áreas comunes y el alumbrado de nuestro fraccionamiento.
+
+Hemos documentado con fotografías, ubicación y fecha ${ab.length} reportes pendientes, entre ellos:
+${ab.slice(0,12).map(r=>`- No. ${r.id}: ${r.titulo} (${r.lugar||'—'})`).join('\n')}
+
+PROPUESTA:
+1. El H. Ayuntamiento aportaría los materiales (cemento, pintura, tapas de registro, herramienta) y el retiro de escombro y basura.
+2. Los vecinos aportaríamos mano de obra voluntaria en jornadas de mejoramiento ("faenas"), en las fechas que se acuerden y con supervisión del personal técnico del Ayuntamiento.
+3. Los trabajos de electricidad, alumbrado público, estructuras o vialidades los realizaría exclusivamente personal del Ayuntamiento. Los postes y cables de CFE no serán intervenidos por los vecinos.
+4. Para los predios baldíos enmontados, solicitamos que la Dirección de Catastro dé seguimiento a los procedimientos de limpieza con cargo al propietario y nos informe su estado.
+5. El Comité llevará un registro público (fotografías de antes y después y aportaciones de cada parte) en su plataforma vecinal, para total transparencia.
+
+Solicitamos respetuosamente una reunión con el área correspondiente para revisar esta propuesta y acordar fechas y alcances.
+
+Sin otro particular, quedamos atentos.
+
+A T E N T A M E N T E
+
+
+______________________________
+${staff.nombre||staff.email}
+Comité Vecinal provisional de ${FR.nombre}
+Tel.: ____________________
+
+Vecinos que respaldan esta propuesta (Nombre / Dirección / Firma):
+1. ______________________________________________
+2. ______________________________________________
+3. ______________________________________________
+4. ______________________________________________
+5. ______________________________________________
+
+c.c.p. Dirección de Catastro del H. Ayuntamiento de Campeche
+c.c.p. Archivo del Comité Vecinal de ${FR.nombre}`,'Antes de entregarlo, junta firmas de vecinos abajo: entre más firmas, más peso.')}
 async function cartaProp(r){
  const {data:P}=await SB.from('reportes_privado').select('*').eq('reporte_id',r.id).maybeSingle();
  const hoy=new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
